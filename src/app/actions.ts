@@ -15,6 +15,8 @@ import { MAX_REVISIONS } from "@/lib/workflow";
 import { LEVELS, type Level } from "@/lib/types";
 import { extractCv } from "@/lib/ai/cv";
 import { generateReel } from "@/lib/ai/reel";
+import { generateScene } from "@/lib/ai/scene";
+import { mockupSpecSchema } from "@/lib/ai/mockup";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
 
 /* ---------- utilitaires ---------- */
@@ -130,6 +132,7 @@ const publishSchema = z.object({
   skills: z.array(z.object({ slug: z.string(), importance: z.number().int().min(1).max(3) })).min(1).max(8),
   durationDays: z.number().int().min(1).max(60),
   level: z.enum(["debutant", "confirme", "expert"]),
+  mockup: mockupSpecSchema.nullable().optional(),
 });
 
 export async function publishMission(input: unknown): Promise<{ ok: boolean; error?: string }> {
@@ -148,10 +151,8 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
   const skills = d.skills.filter((x) => knownIds.has(x.slug));
   if (!skills.length) return { ok: false, error: "Ajoutez au moins une compétence de la liste." };
 
-  const { data: mission, error } = await db
-    .from("missions")
-    .insert({
-      company_id: s.id,
+  const row = {
+    company_id: s.id,
       mission_type: d.missionType,
       title: d.title,
       summary: d.summary,
@@ -162,19 +163,28 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
       level: d.level,
       price_min: grid.price_min,
       price_max: grid.price_max,
-      status: "publiee",
-    })
+      status: "publiee" as const,
+  };
+  let { data: mission, error } = await db
+    .from("missions")
+    .insert(d.mockup ? ({ ...row, mockup: d.mockup } as typeof row) : row)
     .select("id")
     .single();
+  // Migration 0004 pas encore appliquée : on publie sans la maquette plutôt que d'échouer.
+  if (error && d.mockup && /mockup/i.test(error.message)) {
+    console.error("Colonne missions.mockup absente : appliquez supabase/migrations/0004_maquette_scene.sql");
+    ({ data: mission, error } = await db.from("missions").insert(row).select("id").single());
+  }
   if (error || !mission) return { ok: false, error: error?.message ?? "Publication impossible." };
   await db.from("mission_skills").insert(skills.map((x) => ({ mission_id: mission.id, skill_id: x.slug, importance: x.importance })));
   await db.from("audit_log").insert({ actor_id: s.id, mission_id: mission.id, action: "publish", to_status: "publiee" });
 
   // Script du Reel généré après la réponse : la publication reste instantanée.
   const { data: company } = await db.from("company_profiles").select("name").eq("user_id", s.id).single();
+  const missionId = mission.id;
   after(async () => {
     try {
-      const reel = await generateReel({
+      const source = {
         title: d.title,
         summary: d.summary,
         deliverables: d.deliverables,
@@ -183,9 +193,14 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
         price_max: grid.price_max,
         level: d.level,
         company: company?.name || s.full_name || "Une PME",
-      });
-      await createServiceClient().from("missions").update({ reel }).eq("id", mission.id);
-      await refreshMissionEmbedding(mission.id);
+      };
+      // generateScene ne transmet aucun montant au modèle : le prix affiché vient de la grille.
+      const [reel, scene] = await Promise.all([generateReel(source), generateScene(source)]);
+      const sdb = createServiceClient();
+      await sdb.from("missions").update({ reel }).eq("id", missionId);
+      const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId);
+      if (sceneError) console.error("Scène non enregistrée (migration 0004 appliquée ?) : la scène de secours sera affichée", sceneError.message);
+      await refreshMissionEmbedding(missionId);
     } catch (e) {
       console.error("Reel non généré (le script de secours sera affiché)", e);
     }

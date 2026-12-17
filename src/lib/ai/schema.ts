@@ -1,3 +1,4 @@
+import type { MockupSpec } from "./mockup";
 import { z } from "zod";
 
 /** Schéma JSON imposé au modèle (fiche de mission, schéma MissionDraft). */
@@ -29,4 +30,11 @@ export interface DraftResponse {
   redacted: number;
   provider: string;
   latencyMs: number;
+  /** Besoin reformulé en français par Gemini (si disponible). */
+  needFr?: string;
+  /** Transcription de la note vocale, avant anonymisation, affichée à l'entreprise elle-même. */
+  transcript?: string;
+  /** Spécification de maquette (JSON validé, jamais de HTML). null si indisponible. */
+  mockup?: MockupSpec | null;
+  mockupError?: string;
 }
