@@ -12,9 +12,12 @@
   "dependencies": {
     "@ai-sdk/google": "^4.0.129",
     "@ai-sdk/mistral": "^4.0.92",
+    "@dicebear/collection": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "ai": "^7.0.186",
+    "motion": "^15.0.3",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",

@@ -3,12 +3,13 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { cosine, parseVector, relevance } from "@/lib/recommendation";
 import { fallbackReel, type Reel } from "@/lib/ai/reel";
+import { fallbackScene, type Scene } from "@/lib/ai/scene";
 import type { Level, Mission } from "@/lib/types";
 import { Empty, Flash } from "@/components/ui";
 import type { ReelCardData } from "@/components/ReelPlayer";
 import { ReelsFeed } from "./ReelsFeed";
 
-type Row = Mission & { reel: Reel | null; company_profiles: { name: string; profiles: { city: string } | null } | null };
+type Row = Mission & { reel: Reel | null; scene: Scene | null; company_profiles: { name: string; profiles: { city: string } | null } | null };
 
 export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const s = await requireRole("etudiant");
@@ -53,6 +54,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
         level: m.level,
         skills: (m.mission_skills ?? []).map((k) => skillName.get(k.skill_id) ?? k.skill_id),
         reel: m.reel ?? fallbackReel({ ...m, company, city }),
+        scene: m.scene ?? fallbackScene({ ...m, company, city }),
         score: r.score,
         why: r.why,
       };

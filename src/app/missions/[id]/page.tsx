@@ -6,10 +6,15 @@ import { sendMessage } from "@/app/actions";
 import { Flash, Hidden, Pill, SkillChip } from "@/components/ui";
 import { ReelPreview } from "@/components/ReelPlayer";
 import { fallbackReel, type Reel } from "@/lib/ai/reel";
+import { fallbackScene, type Scene } from "@/lib/ai/scene";
+import type { MockupSpec } from "@/lib/ai/mockup";
+import { MockupRenderer } from "@/components/MockupRenderer";
 
 type Full = Omit<Mission, "mission_skills"> & {
   mission_skills: { skill_id: string; importance: number; skills: { name: string } | null }[];
   reel: Reel | null;
+  scene: Scene | null;
+  mockup: MockupSpec | null;
   company_profiles: { name: string } | null;
   deliveries: { id: string; link: string; note: string; created_at: string }[];
 };
@@ -59,9 +64,16 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
       </article>
 
       <aside className="grid gap-5">
+      {m.mockup && (
+        <div className="panel">
+          <h2>Maquette</h2>
+          <p className="small muted">Aperçu généré à partir du besoin de l&apos;entreprise : une piste visuelle, pas un livrable.</p>
+          <MockupRenderer spec={m.mockup} />
+        </div>
+      )}
       <div className="panel">
         <h2>Reel de la mission</h2>
-        <p className="small muted">Script écrit par Gemini à la publication, animé et lu par la voix du navigateur. Les étudiants le voient dans leur espace Reels.</p>
+        <p className="small muted">Scène animée écrite par Gemini à la publication (personnages, décor, dialogue), lue par la voix du navigateur. Mode « Texte » pour le reel classique. Les étudiants la voient dans leur espace Reels.</p>
         <ReelPreview
           data={{
             missionId: m.id,
@@ -74,6 +86,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
             level: m.level,
             skills: m.mission_skills.map((k) => k.skills?.name ?? k.skill_id),
             reel: m.reel ?? fallbackReel({ ...m, company: m.company_profiles?.name || "Une PME" }),
+            scene: m.scene ?? fallbackScene({ ...m, company: m.company_profiles?.name || "Une PME" }),
           }}
         />
       </div>
