@@ -18,7 +18,7 @@ const FACE: Record<Expression, Face> = {
 };
 
 const avatarCache = new Map<string, string>();
-function avatar(seed: string, expression: Expression): string {
+export function avatar(seed: string, expression: Expression): string {
   const key = `${seed}|${expression}`;
   let uri = avatarCache.get(key);
   if (!uri) {
@@ -34,7 +34,7 @@ export function shotDuration(shot: Shot): number {
 }
 
 /** Décors SVG : un dessin simple par valeur de BACKDROPS. */
-function BackdropArt({ kind }: { kind: Backdrop }) {
+export function BackdropArt({ kind }: { kind: Backdrop }) {
   const common = { viewBox: "0 0 360 400", preserveAspectRatio: "xMidYMid slice", className: "scene-backdrop", "aria-hidden": true } as const;
   switch (kind) {
     case "bureau":
@@ -108,23 +108,17 @@ function BackdropArt({ kind }: { kind: Backdrop }) {
 const VOICE_PITCH = [1.12, 0.85];
 
 /**
- * Lecture d'une scène : décor SVG, personnages DiceBear, bulle au-dessus de celui qui parle,
- * sous-titre « Nom : réplique », voix du navigateur (fr-FR) si activée. Tourne en boucle quand active.
+ * Déroulé d'une scène : index du plan courant, avance automatique et voix.
+ * Voix Gemini (shot.audio) si présente ; sinon, ou si la lecture échoue (fichier absent,
+ * lecture bloquée par le navigateur), voix du navigateur en secours. Partagé par ScenePlayer et SceneComic.
  */
-export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: boolean; voiceOn: boolean }) {
+export function useShotSequence(scene: Scene, active: boolean, voiceOn: boolean): number {
   const [index, setIndex] = useState(0);
-  const reduce = useReducedMotion();
   const shot = scene.shots[index % scene.shots.length];
 
   useEffect(() => {
     if (!active) setIndex(0);
   }, [active]);
-
-  useEffect(() => {
-    if (!active) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % scene.shots.length), shotDuration(shot));
-    return () => clearTimeout(id);
-  }, [active, index, shot, scene.shots.length]);
 
   // Voix : une hauteur différente par personnage (index dans la distribution de la scène).
   const cast = useMemo(() => {
@@ -132,19 +126,76 @@ export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: 
     for (const s of scene.shots) for (const c of s.characters) if (!seeds.includes(c.seed)) seeds.push(c.seed);
     return seeds;
   }, [scene]);
+  const count = scene.shots.length;
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (!active || !voiceOn) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(shot.line);
-    u.lang = "fr-FR";
-    u.rate = 1.05;
-    u.pitch = VOICE_PITCH[Math.max(0, cast.indexOf(shot.characters[shot.speaker].seed)) % VOICE_PITCH.length];
-    synth.speak(u);
-    return () => synth.cancel();
-  }, [active, voiceOn, shot, cast]);
+    if (!active) return;
+    let finished = false;
+    const next = () => {
+      if (finished) return;
+      finished = true;
+      setIndex((i) => (i + 1) % count);
+    };
+    const min = shotDuration(shot);
+    const start = Date.now();
+    let timer = setTimeout(next, min);
+    const later = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(next, Math.max(0, ms));
+    };
+
+    const synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+    const speakBrowser = () => {
+      if (!synth) return;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(shot.line);
+      u.lang = "fr-FR";
+      u.rate = 1.05;
+      u.pitch = VOICE_PITCH[Math.max(0, cast.indexOf(shot.characters[shot.speaker].seed)) % VOICE_PITCH.length];
+      synth.speak(u);
+    };
+
+    let audio: HTMLAudioElement | null = null;
+    if (voiceOn && shot.audio && typeof Audio !== "undefined") {
+      let fellBack = false;
+      const fallback = () => {
+        if (fellBack || finished) return;
+        fellBack = true;
+        audio?.pause();
+        later(min - (Date.now() - start));
+        speakBrowser();
+      };
+      audio = new Audio(shot.audio);
+      later(min + 15_000); // filet de sécurité si « ended » n'arrive jamais
+      audio.onended = () => later(Math.max(400, 1500 - (Date.now() - start)));
+      audio.onerror = fallback;
+      audio.play().catch(fallback);
+    } else if (voiceOn) {
+      speakBrowser();
+    }
+
+    return () => {
+      finished = true;
+      clearTimeout(timer);
+      if (audio) {
+        audio.onended = audio.onerror = null;
+        audio.pause();
+      }
+      synth?.cancel();
+    };
+  }, [active, voiceOn, shot, index, cast, count]);
+
+  return index % scene.shots.length;
+}
+
+/**
+ * Lecture d'une scène : décor SVG, personnages DiceBear, bulle au-dessus de celui qui parle,
+ * sous-titre « Nom : réplique », voix Gemini (ou du navigateur en secours) si activée. Tourne en boucle quand active.
+ */
+export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: boolean; voiceOn: boolean }) {
+  const index = useShotSequence(scene, active, voiceOn);
+  const reduce = useReducedMotion();
+  const shot = scene.shots[index];
 
   const speaker = shot.characters[shot.speaker];
   const fade = reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } } : undefined;

@@ -16,6 +16,7 @@ import { LEVELS, type Level } from "@/lib/types";
 import { extractCv } from "@/lib/ai/cv";
 import { generateReel } from "@/lib/ai/reel";
 import { generateScene } from "@/lib/ai/scene";
+import { voiceScene } from "@/lib/ai/voice";
 import { mockupSpecSchema } from "@/lib/ai/mockup";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
 
@@ -201,6 +202,15 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
       const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId);
       if (sceneError) console.error("Scène non enregistrée (migration 0004 appliquée ?) : la scène de secours sera affichée", sceneError.message);
       await refreshMissionEmbedding(missionId);
+      // Voix Gemini TTS, après l'enregistrement du script : la scène s'affiche déjà (voix du navigateur)
+      // pendant la synthèse. Un plan sans audio garde la voix du navigateur.
+      if (!sceneError) {
+        const voiced = await voiceScene(scene, missionId, sdb);
+        if (voiced.shots.some((x) => x.audio)) {
+          const { error: audioError } = await sdb.from("missions").update({ scene: voiced }).eq("id", missionId);
+          if (audioError) console.error("Audio de la scène non enregistré", audioError.message);
+        }
+      }
     } catch (e) {
       console.error("Reel non généré (le script de secours sera affiché)", e);
     }
@@ -283,6 +293,36 @@ export async function rejectApplication(fd: FormData) {
   });
   revalidatePath(path);
   ok(path, "Candidature refusée.");
+}
+
+/** Une PME invite un talent à candidater sur l'une de ses missions publiées. */
+export async function inviteStudent(fd: FormData) {
+  const s = await requireRole("entreprise");
+  const path = back(fd, "/entreprise");
+  await guard(path, async () => {
+    const studentId = z.string().uuid().safeParse(str(fd, "studentId", 64));
+    const missionId = z.string().uuid().safeParse(str(fd, "missionId", 64));
+    if (!studentId.success) throw new Error("Étudiant introuvable.");
+    if (!missionId.success) throw new Error("Choisissez une de vos missions publiées.");
+    // Rôle et propriété vérifiés avant tout usage du client « service ».
+    const m = await loadMission(missionId.data);
+    if (m.company_id !== s.id) throw new Error("Cette mission ne vous appartient pas.");
+    if (m.status !== "publiee") throw new Error("Seule une mission publiée peut recevoir des candidatures.");
+    const db = createServiceClient();
+    const { data: student } = await db.from("profiles").select("id, role").eq("id", studentId.data).single();
+    if (!student || student.role !== "etudiant") throw new Error("Étudiant introuvable.");
+    const link = `/missions/${m.id}`;
+    const { count } = await db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", student.id)
+      .eq("link", link)
+      .like("subject", "Invitation%");
+    if (count) throw new Error("Cet étudiant a déjà été invité à cette mission.");
+    await notify(student.id, `Invitation à la mission « ${m.title} »`, link);
+  });
+  revalidatePath("/entreprise");
+  ok(path, "Invitation envoyée.");
 }
 
 /* ---------- Livraison, révision, validation ---------- */

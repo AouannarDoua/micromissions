@@ -13,6 +13,8 @@ export const env = {
   geminiModel: () => process.env.GEMINI_MODEL ?? "gemini-flash-latest",
   geminiFallbackModel: () => process.env.GEMINI_FALLBACK_MODEL ?? "gemini-flash-lite-latest",
   embeddingModel: () => process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-001",
+  /** Modèle Gemini de synthèse vocale (voix des scènes). */
+  ttsModel: () => process.env.GEMINI_TTS_MODEL ?? "gemini-2.5-flash-preview-tts",
   mistralModel: () => process.env.MISTRAL_MODEL ?? "mistral-small-latest",
   hasGemini: () => Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY),
   hasMistral: () => Boolean(process.env.MISTRAL_API_KEY),

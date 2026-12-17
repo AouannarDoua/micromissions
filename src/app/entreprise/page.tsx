@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
@@ -9,6 +10,7 @@ import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { acceptApplication, closeMission, openDispute, rejectApplication, requestRevision, reviewMission, validateDelivery } from "@/app/actions";
 import { Empty, Flash, Hidden, Pill, SkillChip, type SearchParams } from "@/components/ui";
 import { BriefAssistant } from "./BriefAssistant";
+import { Talents } from "./Talents";
 
 type App = {
   id: string;
@@ -89,6 +91,16 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
             ))}
           </div>
         )}
+      </section>
+
+      <section className="panel" id="talents">
+        <div className="flex items-baseline justify-between">
+          <h2>Talents</h2>
+          <span className="small muted">Présentations générées depuis les profils publics</span>
+        </div>
+        <Suspense fallback={<p className="small muted">Préparation des présentations…</p>}>
+          <Talents companyId={s.id} />
+        </Suspense>
       </section>
     </>
   );
