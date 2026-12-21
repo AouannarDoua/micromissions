@@ -159,6 +159,9 @@ function MissionActions({ m, me, skillsByStudent, skillName }: { m: Row; me: str
       <div className="flex flex-wrap items-center gap-2">
         <span className="small">{mad(m.agreed_price)} déposés en séquestre (simulation){m.revisions ? " · révision en cours" : ""}.</span>
         <Link className="btn ghost sm" href={`/missions/${m.id}`}>Messages</Link>
+        <Link className="btn teal sm" href={`/missions/${m.id}/xai`}>
+  Analyser le risque de retard
+</Link>
         <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button></form>
       </div>
     );
