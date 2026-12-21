@@ -1,0 +1,1398 @@
+{
+  "metadata": {
+    "model": "Logistic Regression",
+    "data_source": "synthetic",
+    "validated_on_real_data": false,
+    "features": [
+      "mission_type",
+      "mission_level",
+      "duration_days",
+      "default_days",
+      "deliverables_count",
+      "skill_coverage",
+      "availability_days",
+      "previous_missions",
+      "active_missions",
+      "level_gap",
+      "previous_late_rate"
+    ],
+    "categories": {
+      "mission_type": [
+        "analyse_donnees",
+        "community_management",
+        "landing_page",
+        "logo",
+        "maquette_ui",
+        "redaction_web",
+        "solution_ia",
+        "traduction"
+      ],
+      "mission_level": [
+        "confirme",
+        "debutant",
+        "expert"
+      ]
+    },
+    "reference_log_odds": -0.5694358018983663,
+    "training_ranges": {
+      "duration_days": {
+        "min": 2.0,
+        "max": 22.0
+      },
+      "default_days": {
+        "min": 3.0,
+        "max": 14.0
+      },
+      "deliverables_count": {
+        "min": 1.0,
+        "max": 8.0
+      },
+      "skill_coverage": {
+        "min": 0.08,
+        "max": 1.0
+      },
+      "availability_days": {
+        "min": 1.0,
+        "max": 30.0
+      },
+      "previous_missions": {
+        "min": 0.0,
+        "max": 17.0
+      },
+      "active_missions": {
+        "min": 0.0,
+        "max": 5.0
+      },
+      "level_gap": {
+        "min": -2.0,
+        "max": 1.0
+      },
+      "previous_late_rate": {
+        "min": 0.0,
+        "max": 1.0
+      }
+    },
+    "versions": {
+      "scikit-learn": "1.7.2",
+      "numpy": "2.3.5",
+      "pandas": "2.3.3",
+      "joblib": "1.5.2"
+    }
+  },
+  "pfi": [
+    {
+      "model": "LR",
+      "feature": "mission_type",
+      "mean": 0.011670217217636203,
+      "std": 0.0028735571561160056
+    },
+    {
+      "model": "LR",
+      "feature": "mission_level",
+      "mean": 0.014263704492715168,
+      "std": 0.0035560641954026323
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "mean": 0.2865190017879562,
+      "std": 0.010642663013704918
+    },
+    {
+      "model": "LR",
+      "feature": "default_days",
+      "mean": 0.2122085061056797,
+      "std": 0.010814254059231794
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "mean": 0.05610377753262082,
+      "std": 0.008188629159911401
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "mean": 0.08363734926009067,
+      "std": 0.00697486216986323
+    },
+    {
+      "model": "LR",
+      "feature": "availability_days",
+      "mean": 0.0027038079659148172,
+      "std": 0.0016137676648324928
+    },
+    {
+      "model": "LR",
+      "feature": "previous_missions",
+      "mean": 0.009599802183588978,
+      "std": 0.0021779540342551753
+    },
+    {
+      "model": "LR",
+      "feature": "active_missions",
+      "mean": 0.027316734507551378,
+      "std": 0.005814694293945912
+    },
+    {
+      "model": "LR",
+      "feature": "level_gap",
+      "mean": 0.0013628409479972236,
+      "std": 0.0013626126260724736
+    },
+    {
+      "model": "LR",
+      "feature": "previous_late_rate",
+      "mean": 0.001563510480465724,
+      "std": 0.0014767927905018415
+    },
+    {
+      "model": "RF",
+      "feature": "mission_type",
+      "mean": 0.02515692167230955,
+      "std": 0.005249496494097787
+    },
+    {
+      "model": "RF",
+      "feature": "mission_level",
+      "mean": 0.0032658728649142764,
+      "std": 0.003513556313132772
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "mean": 0.18467778749952457,
+      "std": 0.009700535314248871
+    },
+    {
+      "model": "RF",
+      "feature": "default_days",
+      "mean": 0.058299729904515596,
+      "std": 0.008253358241372081
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "mean": 0.06271160649750836,
+      "std": 0.007828760166293153
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "mean": 0.09198748430783284,
+      "std": 0.009625812913004484
+    },
+    {
+      "model": "RF",
+      "feature": "availability_days",
+      "mean": 0.004665804390002759,
+      "std": 0.002494560034117533
+    },
+    {
+      "model": "RF",
+      "feature": "previous_missions",
+      "mean": 0.004316772549168857,
+      "std": 0.00150894157104416
+    },
+    {
+      "model": "RF",
+      "feature": "active_missions",
+      "mean": 0.017699813596074164,
+      "std": 0.004248355121202117
+    },
+    {
+      "model": "RF",
+      "feature": "level_gap",
+      "mean": 0.009077680982995462,
+      "std": 0.003375497617110479
+    },
+    {
+      "model": "RF",
+      "feature": "previous_late_rate",
+      "mean": -0.00033666831513673445,
+      "std": 0.002143486494536081
+    }
+  ],
+  "pfi_grouped": [
+    {
+      "model": "LR",
+      "group": "planning_type",
+      "mean": 0.2205015787271276,
+      "std": 0.016518609873216537
+    },
+    {
+      "model": "LR",
+      "group": "niveau_historique",
+      "mean": 0.04086430555027215,
+      "std": 0.0063738908969563895
+    },
+    {
+      "model": "LR",
+      "group": "competences",
+      "mean": 0.08738730170806877,
+      "std": 0.013488448787843946
+    },
+    {
+      "model": "LR",
+      "group": "livrables",
+      "mean": 0.054759006352950265,
+      "std": 0.007520776793878548
+    },
+    {
+      "model": "LR",
+      "group": "disponibilite",
+      "mean": 0.0038250846425991305,
+      "std": 0.0007387790841763724
+    },
+    {
+      "model": "LR",
+      "group": "charge",
+      "mean": 0.02752120820177285,
+      "std": 0.004427621439440508
+    },
+    {
+      "model": "RF",
+      "group": "planning_type",
+      "mean": 0.16684292616122046,
+      "std": 0.011661874709371384
+    },
+    {
+      "model": "RF",
+      "group": "niveau_historique",
+      "mean": 0.04675029482253591,
+      "std": 0.0035864693267398757
+    },
+    {
+      "model": "RF",
+      "group": "competences",
+      "mean": 0.09578689085859937,
+      "std": 0.013638498056933249
+    },
+    {
+      "model": "RF",
+      "group": "livrables",
+      "mean": 0.06431315859550357,
+      "std": 0.005564100589504674
+    },
+    {
+      "model": "RF",
+      "group": "disponibilite",
+      "mean": 0.005798493551945905,
+      "std": 0.003262551258105633
+    },
+    {
+      "model": "RF",
+      "group": "charge",
+      "mean": 0.019519153954426206,
+      "std": 0.003413480615479543
+    }
+  ],
+  "pdp": [
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 3.0,
+      "probability": 0.7659342282866813
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 4.0,
+      "probability": 0.6908049741773932
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 5.0,
+      "probability": 0.6079507508300738
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 6.0,
+      "probability": 0.5223447962993507
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 7.0,
+      "probability": 0.43966618247071637
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 8.0,
+      "probability": 0.36479910480676786
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 9.0,
+      "probability": 0.30053427491306023
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 10.0,
+      "probability": 0.24726076866665722
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 11.0,
+      "probability": 0.20360490122414499
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 12.0,
+      "probability": 0.16744210373878401
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 13.0,
+      "probability": 0.13667967789375374
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 14.0,
+      "probability": 0.10961979529653756
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 15.0,
+      "probability": 0.08522152642733795
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 16.0,
+      "probability": 0.06337329675552676
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 17.0,
+      "probability": 0.044661169033548026
+    },
+    {
+      "model": "LR",
+      "feature": "duration_days",
+      "value": 18.0,
+      "probability": 0.029656491342077682
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.32,
+      "probability": 0.6663624158904742
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.3510526315789474,
+      "probability": 0.6432213639060351
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.3821052631578947,
+      "probability": 0.6195412252502771
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.4131578947368421,
+      "probability": 0.595404126788256
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.4442105263157895,
+      "probability": 0.5708978601111321
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.4752631578947369,
+      "probability": 0.5461152210050493
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.5063157894736843,
+      "probability": 0.5211532241104032
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.5373684210526316,
+      "probability": 0.49611217616414605
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.5684210526315789,
+      "probability": 0.4710945993890691
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.5994736842105264,
+      "probability": 0.44620401003779747
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.6305263157894738,
+      "probability": 0.42154357374322504
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.661578947368421,
+      "probability": 0.3972146756740825
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.6926315789473685,
+      "probability": 0.3733154557752588
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.7236842105263159,
+      "probability": 0.3499393649199812
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.7547368421052632,
+      "probability": 0.32717379600966345
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.7857894736842106,
+      "probability": 0.3050988364909925
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.816842105263158,
+      "probability": 0.28378617838787684
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.8478947368421053,
+      "probability": 0.2632982118987759
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.8789473684210527,
+      "probability": 0.2436873210240524
+    },
+    {
+      "model": "LR",
+      "feature": "skill_coverage",
+      "value": 0.91,
+      "probability": 0.2249953950940912
+    },
+    {
+      "model": "LR",
+      "feature": "active_missions",
+      "value": 0.0,
+      "probability": 0.31927855704648306
+    },
+    {
+      "model": "LR",
+      "feature": "active_missions",
+      "value": 1.0,
+      "probability": 0.3902866342708147
+    },
+    {
+      "model": "LR",
+      "feature": "active_missions",
+      "value": 2.0,
+      "probability": 0.46572663247283813
+    },
+    {
+      "model": "LR",
+      "feature": "active_missions",
+      "value": 3.0,
+      "probability": 0.5429803723003478
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 1.0,
+      "probability": 0.2546705764935469
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 2.0,
+      "probability": 0.29487234390074596
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 3.0,
+      "probability": 0.33821717961130193
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 4.0,
+      "probability": 0.38422159309258624
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 5.0,
+      "probability": 0.43226174499766645
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 6.0,
+      "probability": 0.48159970597561236
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 7.0,
+      "probability": 0.5314222262391739
+    },
+    {
+      "model": "LR",
+      "feature": "deliverables_count",
+      "value": 8.0,
+      "probability": 0.5808871149013249
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 3.0,
+      "probability": 0.5982766926676975
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 4.0,
+      "probability": 0.5586940342870997
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 5.0,
+      "probability": 0.5169243440636965
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 6.0,
+      "probability": 0.4265226503302647
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 7.0,
+      "probability": 0.3879248104618107
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 8.0,
+      "probability": 0.3425473295047494
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 9.0,
+      "probability": 0.3299123878347453
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 10.0,
+      "probability": 0.3238189105278783
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 11.0,
+      "probability": 0.3148375408973913
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 12.0,
+      "probability": 0.30463938750236996
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 13.0,
+      "probability": 0.30130882850136437
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 14.0,
+      "probability": 0.2957527173807772
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 15.0,
+      "probability": 0.29278260467675465
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 16.0,
+      "probability": 0.2888999049893718
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 17.0,
+      "probability": 0.2871627525158554
+    },
+    {
+      "model": "RF",
+      "feature": "duration_days",
+      "value": 18.0,
+      "probability": 0.28510180413469394
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.32,
+      "probability": 0.5842495159543787
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.3510526315789474,
+      "probability": 0.5849871600472267
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.3821052631578947,
+      "probability": 0.5786341496908998
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.4131578947368421,
+      "probability": 0.5612593045190161
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.4442105263157895,
+      "probability": 0.5442504538817886
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.4752631578947369,
+      "probability": 0.5320190974584684
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.5063157894736843,
+      "probability": 0.5203022544535717
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.5373684210526316,
+      "probability": 0.501312727288986
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.5684210526315789,
+      "probability": 0.49432806719523753
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.5994736842105264,
+      "probability": 0.4572077586487077
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.6305263157894738,
+      "probability": 0.43306248911086753
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.661578947368421,
+      "probability": 0.4179977366336321
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.6926315789473685,
+      "probability": 0.386657116377193
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.7236842105263159,
+      "probability": 0.3685360877004001
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.7547368421052632,
+      "probability": 0.3565957265972837
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.7857894736842106,
+      "probability": 0.30466997112391053
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.816842105263158,
+      "probability": 0.30174867158602
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.8478947368421053,
+      "probability": 0.28774374855353024
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.8789473684210527,
+      "probability": 0.28506070899090524
+    },
+    {
+      "model": "RF",
+      "feature": "skill_coverage",
+      "value": 0.91,
+      "probability": 0.2736827185648415
+    },
+    {
+      "model": "RF",
+      "feature": "active_missions",
+      "value": 0.0,
+      "probability": 0.3720213789146196
+    },
+    {
+      "model": "RF",
+      "feature": "active_missions",
+      "value": 1.0,
+      "probability": 0.40027749564876125
+    },
+    {
+      "model": "RF",
+      "feature": "active_missions",
+      "value": 2.0,
+      "probability": 0.4405967165343668
+    },
+    {
+      "model": "RF",
+      "feature": "active_missions",
+      "value": 3.0,
+      "probability": 0.5083375835729929
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 1.0,
+      "probability": 0.32784969556283844
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 2.0,
+      "probability": 0.3298474386107245
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 3.0,
+      "probability": 0.36455264844315305
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 4.0,
+      "probability": 0.3806928335566205
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 5.0,
+      "probability": 0.40536235068459614
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 6.0,
+      "probability": 0.48928455374584373
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 7.0,
+      "probability": 0.5156381457872591
+    },
+    {
+      "model": "RF",
+      "feature": "deliverables_count",
+      "value": 8.0,
+      "probability": 0.5267815501182366
+    }
+  ],
+  "ale": [
+    {
+      "lower": 2.0,
+      "upper": 3.0,
+      "value": 2.5,
+      "effect": 0.561546251711755,
+      "count": 27,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 3.0,
+      "upper": 4.0,
+      "value": 3.5,
+      "effect": 0.44146626856245297,
+      "count": 55,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 4.0,
+      "upper": 5.0,
+      "value": 4.5,
+      "effect": 0.33040672853542946,
+      "count": 90,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 5.0,
+      "upper": 6.0,
+      "value": 5.5,
+      "effect": 0.22718915505892562,
+      "count": 81,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 6.0,
+      "upper": 8.0,
+      "value": 7.0,
+      "effect": 0.07702351277569386,
+      "count": 140,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 8.0,
+      "upper": 9.0,
+      "value": 8.5,
+      "effect": -0.06860374970217309,
+      "count": 64,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 9.0,
+      "upper": 10.0,
+      "value": 9.5,
+      "effect": -0.16237533470245502,
+      "count": 61,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 10.0,
+      "upper": 15.0,
+      "value": 12.5,
+      "effect": -0.3909830603800972,
+      "count": 72,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 15.0,
+      "upper": 22.0,
+      "value": 18.5,
+      "effect": -0.8104100976602209,
+      "count": 69,
+      "model": "LR",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 2.0,
+      "upper": 3.0,
+      "value": 2.5,
+      "effect": 0.30597610152154364,
+      "count": 27,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 3.0,
+      "upper": 4.0,
+      "value": 3.5,
+      "effect": 0.2172814351753572,
+      "count": 55,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 4.0,
+      "upper": 5.0,
+      "value": 4.5,
+      "effect": 0.15587407509157938,
+      "count": 90,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 5.0,
+      "upper": 6.0,
+      "value": 5.5,
+      "effect": 0.0778858090907707,
+      "count": 81,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 6.0,
+      "upper": 8.0,
+      "value": 7.0,
+      "effect": -0.0270895494689401,
+      "count": 140,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 8.0,
+      "upper": 9.0,
+      "value": 8.5,
+      "effect": -0.08616167088519172,
+      "count": 64,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 9.0,
+      "upper": 10.0,
+      "value": 9.5,
+      "effect": -0.10107178677702022,
+      "count": 61,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 10.0,
+      "upper": 15.0,
+      "value": 12.5,
+      "effect": -0.14396795565107995,
+      "count": 72,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 15.0,
+      "upper": 22.0,
+      "value": 18.5,
+      "effect": -0.21320717837305853,
+      "count": 69,
+      "model": "RF",
+      "feature": "duration_days"
+    },
+    {
+      "lower": 0.13,
+      "upper": 0.38,
+      "value": 0.255,
+      "effect": 0.30029269478740905,
+      "count": 64,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.38,
+      "upper": 0.49,
+      "value": 0.435,
+      "effect": 0.1630828593653626,
+      "count": 59,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.49,
+      "upper": 0.5540000000000004,
+      "value": 0.5220000000000002,
+      "effect": 0.09530061000714063,
+      "count": 75,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.5540000000000004,
+      "upper": 0.61,
+      "value": 0.5820000000000002,
+      "effect": 0.04905684933203397,
+      "count": 58,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.61,
+      "upper": 0.67,
+      "value": 0.64,
+      "effect": 0.004089170771510664,
+      "count": 70,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.67,
+      "upper": 0.7180000000000006,
+      "value": 0.6940000000000004,
+      "effect": -0.03906791551051425,
+      "count": 69,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.7180000000000006,
+      "upper": 0.7760000000000002,
+      "value": 0.7470000000000004,
+      "effect": -0.07883669061128573,
+      "count": 66,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.7760000000000002,
+      "upper": 0.83,
+      "value": 0.8030000000000002,
+      "effect": -0.11606076284265388,
+      "count": 58,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.83,
+      "upper": 0.88,
+      "value": 0.855,
+      "effect": -0.15134702170213832,
+      "count": 68,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.88,
+      "upper": 0.99,
+      "value": 0.935,
+      "effect": -0.19718995366055803,
+      "count": 72,
+      "model": "LR",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.13,
+      "upper": 0.38,
+      "value": 0.255,
+      "effect": 0.1672231262666259,
+      "count": 64,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.38,
+      "upper": 0.49,
+      "value": 0.435,
+      "effect": 0.13409827145225672,
+      "count": 59,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.49,
+      "upper": 0.5540000000000004,
+      "value": 0.5220000000000002,
+      "effect": 0.0941566993240283,
+      "count": 75,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.5540000000000004,
+      "upper": 0.61,
+      "value": 0.5820000000000002,
+      "effect": 0.052891991522341614,
+      "count": 58,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.61,
+      "upper": 0.67,
+      "value": 0.64,
+      "effect": 0.003023394562684023,
+      "count": 70,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.67,
+      "upper": 0.7180000000000006,
+      "value": 0.6940000000000004,
+      "effect": -0.0318695874094197,
+      "count": 69,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.7180000000000006,
+      "upper": 0.7760000000000002,
+      "value": 0.7470000000000004,
+      "effect": -0.06387488665561614,
+      "count": 66,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.7760000000000002,
+      "upper": 0.83,
+      "value": 0.8030000000000002,
+      "effect": -0.09742152595348422,
+      "count": 58,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.83,
+      "upper": 0.88,
+      "value": 0.855,
+      "effect": -0.1158136843370717,
+      "count": 68,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.88,
+      "upper": 0.99,
+      "value": 0.935,
+      "effect": -0.12520389698596443,
+      "count": 72,
+      "model": "RF",
+      "feature": "skill_coverage"
+    },
+    {
+      "lower": 0.0,
+      "upper": 1.0,
+      "value": 0.5,
+      "effect": -0.09417851647417563,
+      "count": 191,
+      "model": "LR",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 1.0,
+      "upper": 2.0,
+      "value": 1.5,
+      "effect": -0.021357279354682804,
+      "count": 233,
+      "model": "LR",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 2.0,
+      "upper": 3.0,
+      "value": 2.5,
+      "effect": 0.0555256285738934,
+      "count": 152,
+      "model": "LR",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 3.0,
+      "upper": 5.0,
+      "value": 4.0,
+      "effect": 0.17499333967441974,
+      "count": 83,
+      "model": "LR",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 0.0,
+      "upper": 1.0,
+      "value": 0.5,
+      "effect": -0.04900525311001255,
+      "count": 191,
+      "model": "RF",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 1.0,
+      "upper": 2.0,
+      "value": 1.5,
+      "effect": -0.015446944620566117,
+      "count": 233,
+      "model": "RF",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 2.0,
+      "upper": 3.0,
+      "value": 2.5,
+      "effect": 0.039167208051744284,
+      "count": 152,
+      "model": "RF",
+      "feature": "active_missions"
+    },
+    {
+      "lower": 3.0,
+      "upper": 5.0,
+      "value": 4.0,
+      "effect": 0.08440633514143575,
+      "count": 83,
+      "model": "RF",
+      "feature": "active_missions"
+    }
+  ],
+  "lime_quality": [
+    {
+      "model": "LR",
+      "seed": 42,
+      "r2": 0.40343713136971127,
+      "model_probability": 0.7973343760349397,
+      "local_probability": 0.6112445720633508,
+      "absolute_error": 0.18608980397158892,
+      "mean_jaccard_top5": 1.0
+    },
+    {
+      "model": "LR",
+      "seed": 43,
+      "r2": 0.38863854901842376,
+      "model_probability": 0.7973343760349397,
+      "local_probability": 0.6139683570754948,
+      "absolute_error": 0.18336601895944493,
+      "mean_jaccard_top5": 1.0
+    },
+    {
+      "model": "LR",
+      "seed": 44,
+      "r2": 0.3993099893618317,
+      "model_probability": 0.7973343760349397,
+      "local_probability": 0.6545020230747747,
+      "absolute_error": 0.14283235296016505,
+      "mean_jaccard_top5": 1.0
+    },
+    {
+      "model": "LR",
+      "seed": 45,
+      "r2": 0.39371492958846066,
+      "model_probability": 0.7973343760349397,
+      "local_probability": 0.6032096583785069,
+      "absolute_error": 0.1941247176564328,
+      "mean_jaccard_top5": 1.0
+    },
+    {
+      "model": "LR",
+      "seed": 46,
+      "r2": 0.3723779686601667,
+      "model_probability": 0.7973343760349397,
+      "local_probability": 0.654375370283401,
+      "absolute_error": 0.14295900575153875,
+      "mean_jaccard_top5": 1.0
+    },
+    {
+      "model": "RF",
+      "seed": 42,
+      "r2": 0.41654669977396863,
+      "model_probability": 0.7061304002642746,
+      "local_probability": 0.5920361102299959,
+      "absolute_error": 0.11409429003427873,
+      "mean_jaccard_top5": 0.8666666666666666
+    },
+    {
+      "model": "RF",
+      "seed": 43,
+      "r2": 0.41616540385546563,
+      "model_probability": 0.7061304002642746,
+      "local_probability": 0.594018070495832,
+      "absolute_error": 0.11211232976844265,
+      "mean_jaccard_top5": 0.8666666666666666
+    },
+    {
+      "model": "RF",
+      "seed": 44,
+      "r2": 0.4068212293734935,
+      "model_probability": 0.7061304002642746,
+      "local_probability": 0.6051248248028251,
+      "absolute_error": 0.1010055754614495,
+      "mean_jaccard_top5": 0.8666666666666666
+    },
+    {
+      "model": "RF",
+      "seed": 45,
+      "r2": 0.4135170970982154,
+      "model_probability": 0.7061304002642746,
+      "local_probability": 0.5771866581366218,
+      "absolute_error": 0.1289437421276528,
+      "mean_jaccard_top5": 0.8666666666666666
+    },
+    {
+      "model": "RF",
+      "seed": 46,
+      "r2": 0.3813603403284067,
+      "model_probability": 0.7061304002642746,
+      "local_probability": 0.6125318132093589,
+      "absolute_error": 0.09359858705491575,
+      "mean_jaccard_top5": 0.8666666666666666
+    }
+  ],
+  "what_if": [
+    {
+      "scenario": "Original",
+      "probability": 0.7973343760349397,
+      "delta": 0.0
+    },
+    {
+      "scenario": "Delai + 2 jours",
+      "probability": 0.4888168651546714,
+      "delta": -0.30851751088026835
+    },
+    {
+      "scenario": "Une mission active de moins",
+      "probability": 0.7014493523325583,
+      "delta": -0.09588502370238139
+    },
+    {
+      "scenario": "Deux livrables de moins",
+      "probability": 0.6754444368002528,
+      "delta": -0.12188993923468694
+    }
+  ]
+}

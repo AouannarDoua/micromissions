@@ -200,6 +200,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                           <div className="flex gap-2">
                             <button className="btn sm">Déposer la livraison</button>
                             <Link className="btn ghost sm" href={`/missions/${m.id}`}>Messages</Link>
+                            <Link className="btn teal sm" href={`/missions/${m.id}/xai`}>
+  Assistant de réussite
+</Link>
                           </div>
                         </form>
                       )}
