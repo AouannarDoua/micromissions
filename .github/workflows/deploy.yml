@@ -52,12 +52,15 @@ jobs:
             --protocol tcp --port 22 --cidr "$RUNNER_IP/32"
 
       - name: Set up SSH key
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/ec2.pem
           chmod 600 ~/.ssh/ec2.pem
+          ssh-keygen -y -f ~/.ssh/ec2.pem > /dev/null && echo "SSH key format OK"
           ssh-keyscan -T 15 -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
-
+          
       - name: Run the deploy script on the server
         run: |
           ssh -i ~/.ssh/ec2.pem -o ServerAliveInterval=30 \
