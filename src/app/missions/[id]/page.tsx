@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { LEVEL_LABEL, mad, type Mission } from "@/lib/types";
-import { sendMessage } from "@/app/actions";
+import { applyToMission, sendMessage } from "@/app/actions";
 import { Flash, Hidden, Pill, SkillChip } from "@/components/ui";
 import { ReelPreview } from "@/components/ReelPlayer";
 import { fallbackReel, type Reel } from "@/lib/ai/reel";
@@ -35,6 +35,11 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
   const { data: messages } = party
     ? await supabase.from("messages").select("id, body, created_at, author_id, profiles(full_name)").eq("mission_id", id).order("created_at")
     : { data: [] };
+  // Un étudiant invité arrive directement ici : il doit pouvoir postuler sans repasser par son fil.
+  const canApply = s.role === "etudiant" && m.status === "publiee";
+  const { data: myApplication } = canApply
+    ? await supabase.from("applications").select("id").eq("mission_id", id).eq("student_id", s.id).maybeSingle()
+    : { data: null };
 
   return (
     <section className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
@@ -53,6 +58,16 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
         <div><h3>Livrables</h3><ul className="list-disc pl-5 small">{m.deliverables.map((d) => <li key={d}>{d}</li>)}</ul></div>
         <div className="flex flex-wrap gap-2">{m.mission_skills.map((k) => <SkillChip key={k.skill_id} name={k.skills?.name ?? k.skill_id} extra={`×${k.importance}`} />)}</div>
         {m.stack.length > 0 && <p className="small muted">Stack suggérée : {m.stack.join(", ")}</p>}
+        {canApply && (myApplication ? (
+          <p className="small muted">Candidature envoyée.</p>
+        ) : (
+          <form action={applyToMission} className="grid gap-2">
+            <Hidden name="missionId" value={m.id} /><Hidden name="back" value={`/missions/${m.id}`} />
+            <label htmlFor="message">Votre message à {m.company_profiles?.name || "l'entreprise"}</label>
+            <textarea id="message" name="message" required minLength={10} defaultValue="Bonjour, votre mission correspond à mes compétences. Je peux livrer dans les délais indiqués." />
+            <div><button className="btn sm">Envoyer ma candidature</button></div>
+          </form>
+        ))}
         {party && m.deliveries.length > 0 && (
           <div>
             <h3>Livraisons</h3>

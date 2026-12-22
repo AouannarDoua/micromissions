@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
 import { MAX_REVISIONS } from "@/lib/workflow";
 import { LEVEL_LABEL, levelOf, mad, type Level, type Mission, type Skill } from "@/lib/types";
@@ -8,7 +8,9 @@ import { cosine, parseVector, relevance } from "@/lib/recommendation";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { acceptApplication, closeMission, openDispute, rejectApplication, requestRevision, reviewMission, validateDelivery } from "@/app/actions";
 import { Empty, Flash, Hidden, Pill, SkillChip, type SearchParams } from "@/components/ui";
+import { findTalents, type ChallengeRow, type Talent } from "@/lib/challenge-store";
 import { BriefAssistant } from "./BriefAssistant";
+import { MissionChallenges, RecommendedTalents } from "./Talents";
 
 type App = {
   id: string;
@@ -45,6 +47,16 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
     : { data: [] as { student_id: string; skill_id: string; level: string }[] };
   const skillsByStudent: Record<string, Record<string, Level>> = {};
   for (const k of applicantSkills ?? []) (skillsByStudent[k.student_id] ??= {})[k.skill_id] = k.level as Level;
+
+  // Matching fondé sur les mini-défis, pour chaque mission encore ouverte de cette entreprise.
+  const openRows = rows.filter((m) => m.status === "publiee");
+  const [talentLists, { data: challenges }] = await Promise.all([
+    Promise.all(openRows.map((m) => findTalents(m))),
+    openRows.length
+      ? createServiceClient().from("challenges").select("*").in("mission_id", openRows.map((m) => m.id)).neq("status", "retire")
+      : Promise.resolve({ data: [] }),
+  ]);
+  const talents = new Map(openRows.map((m, i) => [m.id, talentLists[i]]));
 
   return (
     <>
@@ -84,7 +96,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
                 <div className="flex flex-wrap gap-2">
                   {(m.mission_skills ?? []).map((k) => <SkillChip key={k.skill_id} name={skillName.get(k.skill_id) ?? k.skill_id} extra={`×${k.importance}`} />)}
                 </div>
-                <MissionActions m={m} me={s.id} skillsByStudent={skillsByStudent} skillName={skillName} />
+                <MissionActions m={m} me={s.id} skillsByStudent={skillsByStudent} skillName={skillName} talents={talents.get(m.id) ?? []} challenges={((challenges ?? []) as ChallengeRow[]).filter((c) => c.mission_id === m.id)} />
               </article>
             ))}
           </div>
@@ -94,7 +106,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
   );
 }
 
-function MissionActions({ m, me, skillsByStudent, skillName }: { m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string> }) {
+function MissionActions({ m, me, skillsByStudent, skillName, talents, challenges }: { m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string>; talents: Talent[]; challenges: ChallengeRow[] }) {
   const path = "/entreprise";
   if (m.status === "publiee") {
     const mv = parseVector(m.embedding);
@@ -150,6 +162,8 @@ function MissionActions({ m, me, skillsByStudent, skillName }: { m: Row; me: str
         ) : (
           <p className="small muted">En attente de candidatures.</p>
         )}
+        <RecommendedTalents missionId={m.id} talents={talents} skillName={skillName} />
+        <MissionChallenges missionId={m.id} challenges={challenges} skills={(m.mission_skills ?? []).map((k) => ({ id: k.skill_id, name: skillName.get(k.skill_id) ?? k.skill_id }))} />
         <form action={closeMission}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Clôturer la mission</button></form>
       </div>
     );
