@@ -74,8 +74,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
         <span className="eyebrow">Espace étudiant · {me?.full_name || s.email}</span>
         <h1>Des missions courtes. De l&apos;expérience qui compte.</h1>
         <p>Découvrez les besoins des PME qui correspondent à vos compétences, construisez votre portfolio et faites progresser votre score.</p>
-        <div style={{ position: "relative", zIndex: 1 }}>
-          <Link className="btn" href="/etudiant/reels">Voir les missions en Reels</Link>
+        <div className="flex flex-wrap gap-2" style={{ position: "relative", zIndex: 1 }}>
+          <Link className="btn" href="/etudiant/defis">Relever des mini-défis</Link>
+          <Link className="btn ghost" href="/etudiant/reels">Voir les missions en Reels</Link>
         </div>
       </section>
       <Flash params={p} />
