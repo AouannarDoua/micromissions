@@ -48,9 +48,17 @@ supabase/
 - **Import du CV** : l'étudiant dépose son PDF, Gemini en extrait la filière, l'établissement, une présentation et les compétences de la taxonomie avec un niveau. Les champs déjà remplis ne sont jamais écrasés. Le CV est stocké dans un bucket privé.
 - **Reels de missions** : à chaque publication, Gemini écrit le script d'un Reel de 15 secondes (accroche, 2 ou 3 points clés, appel à postuler, voix off). L'étudiant fait défiler les missions en plein écran vertical, classées par pertinence, avec la voix du navigateur (Web Speech API, gratuite), et peut postuler sans quitter le Reel. Sans IA, un script de secours est construit à partir de la fiche.
 
+## Nouveautés v1.4 : Reel jouable et matching par compétences démontrées
+
+- **Mini-défis** (`/etudiant/defis`) : un fil vertical de défis de 20 à 30 secondes, tous tirés de missions ouvertes (vote, quiz, bug, graphique) en Design, Développement, Marketing, Data et Rédaction. Après la réponse : correction, statistiques des autres participants, puis mission réelle associée (description, entreprise, rémunération, durée) et candidature.
+- **Chronomètre et correction côté serveur** : une seule tentative par défi ; la bonne réponse n'est jamais envoyée avant la réponse de l'étudiant.
+- **Score démontré**, par domaine et par compétence (`src/lib/challenges.ts`) : 80 points pour la bonne réponse et jusqu'à 20 pour la rapidité, pondérés par la difficulté (1 / 1,5 / 2) et ramenés vers 40 quand il y a peu de réponses.
+- **Talents recommandés** (`/entreprise`, `src/lib/talents.ts`) : 60 défis sur les compétences de la mission + 15 score du domaine + 5 compétences déclarées + 10 réputation + 10 disponibilité. Il faut au moins 3 défis joués et un score de 50 dans le domaine. L'entreprise peut inviter un profil à postuler ; l'étudiant peut refuser d'être recommandé.
+- **Origine des défis** : à la publication (ou à la demande pour une mission existante), Gemini en écrit jusqu'à 3 à partir de la fiche ; l'entreprise les relit avant leur mise en ligne. Elle peut aussi écrire les siens. Un défi quitte le fil quand sa mission n'est plus ouverte.
+
 ## Installation
 
-1. **Supabase.** Créez un projet gratuit sur [supabase.com](https://supabase.com). Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_schema.sql`, `supabase/seed.sql`, puis `supabase/migrations/0002_live_cv_reels.sql`.
+1. **Supabase.** Créez un projet gratuit sur [supabase.com](https://supabase.com). Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_schema.sql`, `supabase/seed.sql`, puis les migrations `0002` à `0005` de `supabase/migrations/`.
 2. **Auth.** Dans Supabase → Authentication → URL Configuration, mettez `http://localhost:3000` comme Site URL et ajoutez `http://localhost:3000/auth/callback` aux Redirect URLs. Ajoutez aussi l'URL Vercel après le déploiement.
 3. **Clés.** Copiez `.env.example` en `.env.local` et remplissez :
    - les 3 clés Supabase ;
@@ -85,7 +93,7 @@ supabase/
 ## Tests
 
 ```bash
-npm test        # recommandation, machine à états, anonymisation, calcul des prix
+npm test        # recommandation, défis, matching des talents, scènes, maquettes
 npm run build   # vérification TypeScript et compilation
 ```
 
