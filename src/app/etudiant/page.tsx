@@ -1,5 +1,5 @@
 import { semanticScores, shadowRanks } from "@/lib/ranking-service";
-import { Swipe } from "@/components/Swipe";
+import { SwipeFeed } from "@/components/Swipe";
 import Link from "next/link";
 import { relevance, skillBoosts } from "@/lib/hybrid";
 import { matchContext } from "@/lib/match-context";
@@ -126,7 +126,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
           <section className="panel">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2>Missions pour vous</h2>
-              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts · Glissez à droite pour aimer, à gauche pour passer</span>
+              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts · Glissez à droite pour aimer et ouvrir la mission, à gauche pour la masquer</span>
             </div>
             <form className="grid gap-2 sm:grid-cols-[1fr_180px_180px_auto]">
               <input name="q" type="text" defaultValue={p.q ?? ""} placeholder="Rechercher : design, Excel, landing page…" aria-label="Rechercher" />
@@ -147,10 +147,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
             {feed.length === 0 ? (
               <Empty title="Aucune mission à proposer">Élargissez les filtres ou complétez vos compétences.</Empty>
             ) : (
-              <div className="grid gap-3">
+              <SwipeFeed key={s.id} student={s.id} cards={feed.map(({m})=>({id:m.id,initial:student.decisions[m.id]}))}>
                 {feed.map(({ m, r, boosts }) => (
-                  <Swipe key={m.id} id={m.id} initial={student.decisions[m.id]}>
-                  <article id={`f-${m.id}`} className="mcard">
+                  <article key={m.id} id={`f-${m.id}`} className="mcard">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h3>{m.title}</h3>
@@ -184,9 +183,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                         <div><button className="btn sm">Envoyer ma candidature</button></div>
                       </form>
                     </details>
-                  </article></Swipe>
+                  </article>
                 ))}
-              </div>
+              </SwipeFeed>
             )}
           </section>
 

@@ -1,16 +1,65 @@
 "use client";
-import { useEffect,useRef,useState } from "react";
-import { recordFeedback } from "@/app/feedback";
 
-export function Swipe({id,initial,children}:{id:string;initial?:string;children:React.ReactNode}){
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { recordFeedback } from "@/app/feedback";
+import { missionPath, swipeDirection } from "@/lib/swipe";
+
+type Card = { id: string; initial?: string };
+type Vote = "like" | "skip" | "reset";
+
+export function SwipeFeed({ student, cards, children }: {
+  student: string; cards: Card[]; children: ReactNode;
+}) {
+  const router = useRouter();
+  const [local, setLocal] = useState<Record<string, Vote>>({});
+  const [last, setLast] = useState<Card | null>(null);
+  const [offline, setOffline] = useState(false);
+  const storageKey = "mm-swipes-" + student;
+  useEffect(() => {
+    try { setLocal(JSON.parse(sessionStorage.getItem(storageKey) || "{}") ?? {}); }
+    catch { /* Storage is optional. */ }
+  }, [storageKey]);
+
+  function decide(card: Card, action: Vote, navigate=true) {
+    const { id } = card;
+    const next = { ...local, [id]: action };
+    setLocal(next);
+    try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { setOffline(true); }
+    if (action === "skip") setLast({...card, initial:local[id] ?? card.initial});
+    else if (last?.id === id) setLast(null);
+    if (navigate && action === "like") router.push(missionPath(id));
+    void recordFeedback(id, action).then(saved => {
+      if (!saved) setOffline(true);
+    }).catch(() => setOffline(true));
+  }
+
+  const content = Children.toArray(children);
+  const visible = cards.map((card,i) => ({ card, node: content[i] }))
+    .filter(({card}) => (local[card.id] ?? card.initial) !== "skip");
+  return <div className="grid gap-3">
+    {last && <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-xl p-3 shadow-lg" style={{background:"var(--surface)"}}>
+      Mission masquée
+      <button type="button" className="link" onClick={() => decide(last,last.initial==="like"?"like":"reset",false)}>Annuler</button>
+    </div>}
+    {offline && <p className="small muted" role="status">Préférences non synchronisées. Elles restent disponibles dans cet onglet.</p>}
+    {!visible.length && <p className="small muted">Vous avez parcouru toutes les missions de cette sélection.</p>}
+    {visible.map(({card,node}) => <Swipe key={card.id} id={card.id}
+      liked={(local[card.id] ?? card.initial)==="like"} choose={action=>decide(card,action)}>
+      {node}
+    </Swipe>)}
+  </div>;
+}
+
+function Swipe({id,liked,children,choose}:{
+  id:string; liked:boolean; children:ReactNode; choose:(action:Vote)=>void;
+}) {
   const ref=useRef<HTMLDivElement>(null);
-  const start=useRef<[number,number]|null>(null);
-  const [vote,setVote]=useState(initial);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
+  const start=useRef<{pointer:number;x:number;y:number}|null>(null);
+  const [drag,setDrag]=useState(0);
   useEffect(()=>{
     const node=ref.current;
-    if(!node || vote==="skip") return;
+    if(!node || !window.IntersectionObserver) return;
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(e=>e.isIntersecting)){
         observer.disconnect();
@@ -19,36 +68,42 @@ export function Swipe({id,initial,children}:{id:string;initial?:string;children:
     },{threshold:0.25});
     observer.observe(node);
     return ()=>observer.disconnect();
-  },[id,vote]);
-  async function choose(action:"like"|"skip"|"reset"){
-    if(busy) return;
-    setBusy(true);
-    try{
-      const saved=await recordFeedback(id,action);
-      setError(!saved);
-      if(saved) setVote(action);
-    }catch{setError(true)}finally{setBusy(false)}
-  }
-  return <div ref={ref} style={{touchAction:"pan-y pinch-zoom"}}
-    onPointerDown={e=>{
-      start.current=e.button===0 && !(e.target as Element).closest("button,input,textarea,a,summary,form")?[e.clientX,e.clientY]:null;
-    }}
-    onPointerCancel={()=>{start.current=null}}
-    onPointerUp={e=>{
-      const from=start.current; start.current=null;
-      if(!from || vote==="skip") return;
-      const dx=e.clientX-from[0];
-      if(Math.abs(dx)>Math.max(75,Math.abs(e.clientY-from[1])*1.6)) void choose(dx>0?"like":"skip");
-    }}>
-    {vote!=="skip" && children}
+  },[id]);
+  function cancel(){ start.current=null; setDrag(0); }
+  return <div className="min-w-0 overflow-clip">
+    <div ref={ref} className="relative" style={{touchAction:"pan-y pinch-zoom",userSelect:"none"}}
+      onPointerDown={e=>{
+        if(!e.isPrimary || e.button!==0 || (e.target as Element).closest("button,input,textarea,a,summary,form,select,[contenteditable]")) return;
+        start.current={pointer:e.pointerId,x:e.clientX,y:e.clientY};
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }}
+      onPointerMove={e=>{
+        const from=start.current;
+        if(!from || from.pointer!==e.pointerId) return;
+        const dx=e.clientX-from.x,dy=e.clientY-from.y;
+        if(Math.abs(dy)>12 && Math.abs(dy)>Math.abs(dx)) return cancel();
+        setDrag(Math.max(-110,Math.min(110,dx)));
+      }}
+      onPointerCancel={cancel} onLostPointerCapture={cancel}
+      onPointerUp={e=>{
+        const from=start.current;
+        cancel();
+        if(!from || from.pointer!==e.pointerId) return;
+        const action=swipeDirection(e.clientX-from.x,e.clientY-from.y);
+        if(action) choose(action);
+      }}>
+      {Math.abs(drag)>16 && <span aria-hidden className="absolute inset-y-0 flex items-center px-2 font-semibold"
+        style={{[drag>0?"left":"right"]:0,color:drag>0?"var(--good)":"var(--ink)"}}>
+        {drag>0?"Ouvrir →":"← Passer"}
+      </span>}
+      <div className="relative motion-safe:transition-transform" style={{
+        transform:"translateX("+drag+"px)",transitionDuration:drag?"0ms":"150ms"
+      }}>{children}</div>
+    </div>
     <div className="flex flex-wrap items-center gap-2 py-2">
-      {vote!=="skip" && <>
-        <button disabled={busy} className="btn ghost sm" onClick={()=>choose("skip")}>← Passer</button>
-        <button disabled={busy} aria-pressed={vote==="like"} className="btn sm" onClick={()=>choose("like")}>{vote==="like"?"✓ Intéressé":"Ça m’intéresse →"}</button>
-      </>}
-      {vote==="skip" && <span className="small muted">Mission passée</span>}
-      {(vote==="like"||vote==="skip") && <button disabled={busy} className="link" onClick={()=>choose("reset")}>Annuler</button>}
-      {error && <span role="alert">Préférence non enregistrée. Réessayez.</span>}
+      <button type="button" className="btn ghost sm" onClick={()=>choose("skip")}>← Passer</button>
+      <button type="button" className="btn sm" onClick={()=>choose("like")}>{liked?"✓ Ouvrir la mission →":"J’aime et je consulte →"}</button>
+      {liked && <button type="button" className="link" onClick={()=>choose("reset")}>Retirer mon intérêt</button>}
     </div>
   </div>;
 }
