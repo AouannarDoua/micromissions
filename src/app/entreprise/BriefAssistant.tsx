@@ -1,4 +1,6 @@
 "use client";
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { publishMission } from "@/app/actions";
@@ -66,7 +68,8 @@ function useRecorder(onDone: (audio: Blob, target: Target) => void) {
   return { recording, supported, start, stop };
 }
 
-export function BriefAssistant({ skills, grid, commission }: { skills: Skill[]; grid: Grid[]; commission: number }) {
+export function BriefAssistant({ skills, grid, commission, supportsCover }: { supportsCover:boolean; skills: Skill[]; grid: Grid[]; commission: number }) {
+  const [cover,setCover]=useState("");
   const [need, setNeed] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,6 +151,7 @@ export function BriefAssistant({ skills, grid, commission }: { skills: Skill[]; 
       const r = await publishMission({
         missionType: draft.missionType,
         title: draft.title,
+        cover:cover.trim() || undefined,
         summary: draft.summary,
         description: draft.description,
         deliverables: draft.deliverables.map((d) => d.trim()).filter(Boolean),
@@ -159,6 +163,7 @@ export function BriefAssistant({ skills, grid, commission }: { skills: Skill[]; 
       });
       if (!r.ok) return setError(r.error ?? "Publication impossible");
       setPublished(true);
+      setCover("");
       setDraft(null);
       setRes(null);
       setMockup(null);
@@ -220,6 +225,11 @@ export function BriefAssistant({ skills, grid, commission }: { skills: Skill[]; 
           <div className="grid gap-3">
             {res && res.redacted > 0 && <p className="notice info">{res.redacted} donnée(s) personnelle(s) retirée(s) avant l&apos;envoi au modèle (loi 09-08).</p>}
             {res && res.removedSkills.length > 0 && <p className="notice info">{res.removedSkills.length} compétence(s) inventée(s) par le modèle retirée(s) : absentes de la taxonomie.</p>}
+            <MissionCover spec={coverSpec({...draft, cover_url:cover.trim()})} />
+            {supportsCover && <div><label htmlFor="f-cover">Image de couverture · facultatif</label>
+              <input id="f-cover" type="url" placeholder="https://…" value={cover} onChange={e=>setCover(e.target.value)} />
+            </div>}
+            <p className="small muted">Sans photo, une illustration est créée à partir du titre et de la description.</p>
             <div><label htmlFor="f-title">Titre</label><input id="f-title" type="text" value={draft.title} onChange={(e) => update({ title: e.target.value })} /></div>
             <div><label htmlFor="f-summary">Résumé</label><input id="f-summary" type="text" value={draft.summary} onChange={(e) => update({ summary: e.target.value })} /></div>
             <div><label htmlFor="f-desc">Description</label><textarea id="f-desc" value={draft.description} onChange={(e) => update({ description: e.target.value })} /></div>

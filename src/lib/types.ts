@@ -31,6 +31,8 @@ export interface MissionSkill {
 }
 
 export interface Mission {
+  cover_url?: string | null;
+  image_url?: string | null;
   embedding?: unknown;
   id: string;
   company_id: string;

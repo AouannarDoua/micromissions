@@ -127,6 +127,7 @@ export async function saveCompanyProfile(fd: FormData) {
 
 /* ---------- Missions (entreprise) ---------- */
 const publishSchema = z.object({
+  cover: z.string().url().max(2048).regex(/^https:\/\//i).optional(),
   missionType: z.string().min(1),
   title: z.string().trim().min(3).max(120),
   summary: z.string().trim().max(300),
@@ -159,6 +160,7 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
     company_id: s.id,
       mission_type: d.missionType,
       title: d.title,
+      ...(d.cover ? {cover_url:d.cover} : {}),
       summary: d.summary,
       description: d.description,
       deliverables: d.deliverables,

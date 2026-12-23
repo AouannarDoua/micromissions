@@ -1,3 +1,5 @@
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -44,6 +46,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
   return (
     <section className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
       <article className="panel">
+        <MissionCover spec={coverSpec(m)} />
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><h2>{m.title}</h2><p className="small muted">{m.company_profiles?.name}</p></div>
           <Pill status={m.status} />

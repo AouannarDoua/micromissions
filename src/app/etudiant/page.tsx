@@ -1,3 +1,5 @@
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
 import { semanticScores, shadowRanks } from "@/lib/ranking-service";
 import { SwipeFeed } from "@/components/Swipe";
 import Link from "next/link";
@@ -79,10 +81,10 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <section className="hero">
-        <span className="eyebrow">Espace étudiant · {me?.full_name || s.email}</span>
-        <h1>Des missions courtes. De l&apos;expérience qui compte.</h1>
-        <p>Découvrez les besoins des PME qui correspondent à vos compétences, construisez votre portfolio et faites progresser votre score.</p>
+      <section className="hero student-intro">
+        <span className="eyebrow">Espace étudiant</span>
+        <h1>Bonjour {me?.full_name?.split(" ")[0] || "à vous"} !</h1>
+        <p>Choisissez votre prochaine mission selon vos compétences et vos envies.</p>
         <div className="flex flex-wrap gap-2" style={{ position: "relative", zIndex: 1 }}>
           <Link className="btn" href="/etudiant/defis">Relever des mini-défis</Link>
           <Link className="btn ghost" href="/etudiant/reels">Voir les missions en Reels</Link>
@@ -153,6 +155,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
               <SwipeFeed key={s.id} student={s.id} cards={feed.map(({m})=>({id:m.id,title:m.title,initial:student.decisions[m.id]}))}>
                 {feed.map(({ m, r, boosts }) => (
                   <article key={m.id} id={`f-${m.id}`} className="mcard">
+                <MissionCover spec={coverSpec(m)} />
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h3>{m.title}</h3>
@@ -194,6 +197,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                   const mine = m.assignee_id === s.id;
                   return (
                     <article key={a.id} id={`m-${m.id}`} className="mcard">
+                <MissionCover spec={coverSpec(m)} />
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div><h3><Link href={`/missions/${m.id}`}>{m.title}</Link></h3><p className="small muted">{m.company_profiles?.name}</p></div>
                         <Pill status={mine ? m.status : a.status} />

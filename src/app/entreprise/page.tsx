@@ -1,3 +1,5 @@
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
 import { shadowRanks } from "@/lib/ranking-service";
 import Link from "next/link";
 import { relevance } from "@/lib/hybrid";
@@ -31,7 +33,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
   const s = await requireRole("entreprise");
   const p = await searchParams;
   const supabase = await createClient();
-  const [{ data: company }, { data: skills }, { data: grid }, { data: missions }, commission] = await Promise.all([
+  const [{ data: company }, { data: skills }, { data: grid }, { data: missions }, commission, coverColumn] = await Promise.all([
     supabase.from("company_profiles").select("name, sector, verified").eq("user_id", s.id).single(),
     supabase.from("skills").select("*").order("category"),
     supabase.from("price_grid").select("*"),
@@ -41,6 +43,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
       .eq("company_id", s.id)
       .order("created_at", { ascending: false }),
     getCommissionPercent(),
+    supabase.from("missions").select("cover_url",{ head:true }).limit(1),
   ]);
   const skillName = new Map((skills ?? []).map((k: Skill) => [k.id, k.name]));
   const rows = (missions ?? []) as unknown as Row[];
@@ -75,7 +78,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
           Votre compte est en attente de vérification ICE/RC par l&apos;administrateur. <Link className="link" href="/profil">Compléter le profil</Link>
         </p>
       )}
-      <BriefAssistant skills={(skills ?? []) as Skill[]} grid={grid ?? []} commission={commission} />
+      <BriefAssistant supportsCover={!coverColumn.error} skills={(skills ?? []) as Skill[]} grid={grid ?? []} commission={commission} />
 
       <section className="panel">
         <div className="flex items-baseline justify-between">
@@ -88,6 +91,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
           <div className="grid gap-3">
             {rows.map((m) => (
               <article key={m.id} id={`m-${m.id}`} className="mcard">
+                <MissionCover spec={coverSpec(m)} />
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3><Link href={`/missions/${m.id}`}>{m.title}</Link></h3>
                   <Pill status={m.status} />
