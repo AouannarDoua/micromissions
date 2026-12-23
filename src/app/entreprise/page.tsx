@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
@@ -42,6 +43,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
   const skillName = new Map((skills ?? []).map((k: Skill) => [k.id, k.name]));
   const rows = (missions ?? []) as unknown as Row[];
   const applicantIds = [...new Set(rows.flatMap((m) => m.applications.map((a) => a.student_id)))];
+  const context = await matchContext(supabase, [s.id, ...applicantIds]);
   const { data: applicantSkills } = applicantIds.length
     ? await supabase.from("student_skills").select("student_id, skill_id, level").in("student_id", applicantIds)
     : { data: [] as { student_id: string; skill_id: string; level: string }[] };
@@ -96,7 +98,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
                 <div className="flex flex-wrap gap-2">
                   {(m.mission_skills ?? []).map((k) => <SkillChip key={k.skill_id} name={skillName.get(k.skill_id) ?? k.skill_id} extra={`×${k.importance}`} />)}
                 </div>
-                <MissionActions m={m} me={s.id} skillsByStudent={skillsByStudent} skillName={skillName} talents={talents.get(m.id) ?? []} challenges={((challenges ?? []) as ChallengeRow[]).filter((c) => c.mission_id === m.id)} />
+                <MissionActions context={context} m={m} me={s.id} skillsByStudent={skillsByStudent} skillName={skillName} talents={talents.get(m.id) ?? []} challenges={((challenges ?? []) as ChallengeRow[]).filter((c) => c.mission_id === m.id)} />
               </article>
             ))}
           </div>
@@ -106,7 +108,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
   );
 }
 
-function MissionActions({ m, me, skillsByStudent, skillName, talents, challenges }: { m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string>; talents: Talent[]; challenges: ChallengeRow[] }) {
+function MissionActions({ context, m, me, skillsByStudent, skillName, talents, challenges }: { context: Awaited<ReturnType<typeof matchContext>>; m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string>; talents: Talent[]; challenges: ChallengeRow[] }) {
   const path = "/entreprise";
   if (m.status === "publiee") {
     const mv = parseVector(m.embedding);
@@ -116,8 +118,8 @@ function MissionActions({ m, me, skillsByStudent, skillName, talents, challenges
         const st = a.student_profiles;
         const sv = parseVector(st?.embedding);
         const r = relevance(
-          { score: st?.score ?? 0, availability_days: st?.availability_days ?? 10, skills: skillsByStudent[a.student_id] ?? {} },
-          { level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] },
+          { ...context(a.student_id), score: st?.score ?? 0, availability_days: st?.availability_days ?? null, skills: skillsByStudent[a.student_id] ?? {} },
+          { city: context(me).city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] },
           { cosine: sv && mv ? cosine(sv, mv) : null },
         );
         return { ...a, live: r };
@@ -135,7 +137,7 @@ function MissionActions({ m, me, skillsByStudent, skillName, talents, challenges
                   <div>
                     <b>{st?.profiles?.full_name || "Étudiant"}</b>{" "}
                     <span className="small muted">· {st?.filiere} {st?.etablissement && `, ${st.etablissement}`} · {LEVEL_LABEL[levelOf(st?.score ?? 0)]} · score {st?.score ?? 0}/100</span>
-                    <p className="why">{a.live.excluded ? a.why : a.live.why}</p>
+                    <p className="why">{a.live.why}</p>
                     <p className="small muted">« {a.message} »</p>
                     {!a.live.excluded && (
                       <details>
@@ -151,7 +153,7 @@ function MissionActions({ m, me, skillsByStudent, skillName, talents, challenges
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="match">{a.live.excluded ? a.score : a.live.score}<small>pertinence</small></span>
+                    <span className="match">{a.live.excluded ? "—" : a.live.score}<small>pertinence</small></span>
                     <form action={acceptApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Accepter</button></form>
                     <form action={rejectApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn ghost sm">Refuser</button></form>
                   </div>

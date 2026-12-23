@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { cosine, parseVector, relevance } from "@/lib/recommendation";
@@ -23,10 +24,11 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     supabase.from("applications").select("mission_id").eq("student_id", s.id),
   ]);
 
+  const context = await matchContext(supabase, [s.id]);
   const skillName = new Map((skills ?? []).map((k) => [k.id, k.name]));
-  const student = {
+  const student = { ...context(s.id),
     score: sp?.score ?? 0,
-    availability_days: sp?.availability_days ?? 10,
+    availability_days: sp?.availability_days ?? null,
     skills: Object.fromEntries((mySkills ?? []).map((x) => [x.skill_id, x.level as Level])),
   };
   const applied = new Set((apps ?? []).map((a) => a.mission_id));
@@ -36,7 +38,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     .filter((m) => !applied.has(m.id))
     .map((m) => {
       const mv = parseVector(m.embedding);
-      return { m, r: relevance(student, { level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { cosine: sv && mv ? cosine(sv, mv) : null }) };
+      return { m, r: relevance(student, { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { cosine: sv && mv ? cosine(sv, mv) : null }) };
     })
     .filter(({ r }) => !r.excluded)
     .sort((a, b) => b.r.score - a.r.score)

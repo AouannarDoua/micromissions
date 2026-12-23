@@ -10,7 +10,8 @@ import { env } from "@/lib/env";
 import { notify } from "@/lib/email";
 import { changeStatus, getCommissionPercent, loadMission } from "@/lib/missions";
 import { agreedPrice, commissionOf, paymentProvider } from "@/lib/payment";
-import { nextScore, relevance } from "@/lib/recommendation";
+import { matchContext } from "@/lib/match-context";
+import { nextScore, relevance, parseVector, cosine } from "@/lib/recommendation";
 import { MAX_REVISIONS } from "@/lib/workflow";
 import { LEVELS, type Level } from "@/lib/types";
 import { extractCv } from "@/lib/ai/cv";
@@ -243,15 +244,21 @@ export async function applyToMission(fd: FormData) {
     if (m.status !== "publiee") throw new Error("Cette mission n'accepte plus de candidatures.");
     const db = createServiceClient();
     const [{ data: sp }, { data: ss }, { data: ms }] = await Promise.all([
-      db.from("student_profiles").select("score, availability_days").eq("user_id", s.id).single(),
+      db.from("student_profiles").select("score, availability_days, embedding").eq("user_id", s.id).single(),
       db.from("student_skills").select("skill_id, level").eq("student_id", s.id),
       db.from("mission_skills").select("skill_id, importance").eq("mission_id", m.id),
     ]);
+    if (!sp || !ss || !ms) throw new Error("Données de matching indisponibles.");
+    const context = await matchContext(await createClient(), [s.id, m.company_id]);
+    const sv = parseVector(sp.embedding);
+    const mv = parseVector(m.embedding);
     const r = relevance(
-      { score: sp?.score ?? 0, availability_days: sp?.availability_days ?? 10, skills: Object.fromEntries((ss ?? []).map((x) => [x.skill_id, x.level])) },
-      { level: m.level, duration_days: m.duration_days, mission_skills: ms ?? [] },
+      { ...context(s.id), score: sp.score, availability_days: sp.availability_days, skills: Object.fromEntries((ss ?? []).map((x) => [x.skill_id, x.level])) },
+      { city: context(m.company_id).city, level: m.level, duration_days: m.duration_days, mission_skills: ms },
+      { cosine: sv && mv ? cosine(sv, mv) : null },
     );
-    const { error } = await db.from("applications").insert({ mission_id: m.id, student_id: s.id, message, score: r.score, why: r.why });
+    if (r.excluded) throw new Error(r.why);
+    const { error } = await db.from("applications").insert({ mission_id: m.id, student_id: s.id, message, score: Math.round(r.score), why: r.why });
     if (error) throw new Error(error.code === "23505" ? "Vous avez déjà postulé à cette mission." : error.message);
     await notify(m.company_id, `Nouvelle candidature de ${s.full_name || "un étudiant"} pour « ${m.title} »`, `/entreprise#m-${m.id}`);
   });

@@ -14,7 +14,7 @@ Parcours couvert par le MVP : besoin → fiche IA → mission publiée → recom
 | Présentation | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Application | Server Actions et Route Handlers Next.js, validation Zod, contrôle des rôles |
 | IA | Vercel AI SDK : **Gemini Flash** (sortie JSON imposée par un schéma Zod), **Mistral** en secours |
-| Données | Supabase : PostgreSQL + RLS, Auth (e-mail confirmé), pgvector (prévu pour la V2) |
+| Données | Supabase : PostgreSQL + RLS, Auth (e-mail confirmé), pgvector |
 | Infrastructure | Vercel (hébergement + Cron), GitHub, Resend (e-mails) |
 
 ```
@@ -26,7 +26,7 @@ src/
     entreprise/ etudiant/ admin/ missions/[id]/ profil/ login/ signup/
   lib/
     ai/                   schéma de la fiche, appel au modèle, anonymisation (loi 09-08)
-    recommendation.ts     score V1 = 50 % compétences + 20 % niveau + 15 % score + 15 % disponibilité
+    recommendation.ts     matching partagé du fil, des Reels et des candidatures
     workflow.ts           machine à états de la mission
     missions.ts           changeStatus() : seul point qui modifie un statut, avec journal d'audit
     payment.ts            interface PaymentProvider + fournisseur simulé
@@ -101,5 +101,21 @@ npm run build   # vérification TypeScript et compilation
 
 - **Paiement** : simulé (séquestre fictif). Pour passer en réel, implémentez `PaymentProvider` avec CMI ou Payzone, après validation du statut juridique des étudiants.
 - **Messagerie** : simple, sans temps réel, conformément au cahier des charges.
-- **Recommandation** : V1 par règles. La V2 utilisera des embeddings stockés dans pgvector (colonnes `embedding` déjà prévues).
+- **Recommandation** : Le classement utilise les vecteurs disponibles dans pgvector et fonctionne aussi sans vecteurs.
 - **Interface** : en français, structure prête pour l'arabe (RTL).
+
+## Matching MicroMissions
+
+Le fil étudiant et les Reels classent les offres. L’espace entreprise classe les candidatures reçues. Le dépôt de candidature utilise le même calcul et arrondit le score à l’entier pour la colonne SQL existante.
+
+| Critère | Poids |
+| --- | ---: |
+| Compétences déclarées | 45 |
+| Meilleure mission validée du portfolio | 25 |
+| Disponibilité | 20 |
+| Ville commune ou préférence | 5 |
+| Cosinus des embeddings borné entre 0 et 1 | 5 |
+
+Sans paire de vecteurs valides, le dénominateur passe de 100 à 95. La réputation et le niveau restent des informations de profil. Une compétence d’importance 1 compte pour 0,4 et les autres pour 1. La couverture du portfolio reprend cette règle pour chaque projet séparément. Le lien externe du portfolio ne suffit pas et aucune URL personnelle n’est téléchargée.
+
+Le schéma actuel exprime les durées en jours et fournit la ville du compte entreprise. Les missions validées en tant que prestataire servent de justificatifs. Les champs optionnels de déplacement, présence, disponibilité explicite, préférences et échéance sont pris en charge par le moteur mais ne sont pas fournis par ces formulaires. Une durée supérieure à la disponibilité fait perdre les points de disponibilité. Seule une échéance explicitement stricte en fait un motif d’exclusion.

@@ -31,6 +31,7 @@ export interface MissionSkill {
 }
 
 export interface Mission {
+  embedding?: unknown;
   id: string;
   company_id: string;
   mission_type: string;

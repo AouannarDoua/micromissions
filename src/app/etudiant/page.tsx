@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { after } from "next/server";
@@ -31,9 +32,10 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     supabase.from("applications").select("id, status, mission_id, missions(*, deliveries(link), reviews(author_id, rating), company_profiles(name))").eq("student_id", s.id).order("created_at", { ascending: false }),
   ]);
 
+  const context = await matchContext(supabase, [s.id]);
   const skillName = new Map((skills ?? []).map((k) => [k.id, k.name]));
   const skillMap: Record<string, Level> = Object.fromEntries((mySkills ?? []).map((x) => [x.skill_id, x.level as Level]));
-  const student = { score: sp?.score ?? 0, availability_days: sp?.availability_days ?? 10, skills: skillMap };
+  const student = { ...context(s.id), score: sp?.score ?? 0, availability_days: sp?.availability_days ?? null, skills: skillMap };
   const applied = new Set((apps ?? []).map((a) => a.mission_id));
   const budget = Number(p.budget) || 6000;
   const q = (p.q ?? "").toLowerCase();
@@ -43,7 +45,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     .filter((m) => !applied.has(m.id))
     .map((m) => {
       const mv = parseVector(m.embedding);
-      const mm = { level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] };
+      const mm = { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] };
       const opts = { cosine: sv && mv ? cosine(sv, mv) : null };
       return { m, r: relevance(student, mm, opts), boosts: skillBoosts(student, mm, opts) };
     })
@@ -117,7 +119,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
           <section className="panel">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2>Missions pour vous</h2>
-              <span className="small muted">Classées par pertinence · 50 % compétences, 20 % niveau, 15 % score, 15 % disponibilité</span>
+              <span className="small muted">Classées par pertinence · compétences, portfolio, disponibilité, ville et similarité IA si disponible</span>
             </div>
             <form className="grid gap-2 sm:grid-cols-[1fr_180px_180px_auto]">
               <input name="q" type="text" defaultValue={p.q ?? ""} placeholder="Rechercher : design, Excel, landing page…" aria-label="Rechercher" />
