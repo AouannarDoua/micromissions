@@ -1,9 +1,16 @@
-<<<<<<< HEAD
 import { createClient } from "@/lib/supabase/server";
 import { Empty } from "@/components/ui";
 import { fallbackTalentScene, generateTalentScene, toTalentSource, type TalentSource } from "@/lib/ai/talent";
 import type { Scene } from "@/lib/ai/scene";
 import { TalentsFeed, type TalentCardData } from "./TalentsFeed";
+
+import { createChallenge, generateMissionChallenges, inviteTalent, reviewChallenge } from "@/app/actions";
+import { MatchBreakdown } from "@/components/MatchBreakdown";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Hidden } from "@/components/ui";
+import { DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
+import type { ChallengeRow, Talent } from "@/lib/challenge-store";
+import { MIN_ATTEMPTS } from "@/lib/talents";
 
 /** Nombre de talents affichés et d'appels Gemini simultanés, pour garder la page rapide. */
 const MAX_TALENTS = 8;
@@ -99,14 +106,7 @@ export async function Talents({ companyId }: { companyId: string }) {
     scene: scenes[i],
   }));
   return <TalentsFeed items={items} missions={(openMissions ?? []) as { id: string; title: string }[]} />;
-=======
-import { createChallenge, generateMissionChallenges, inviteTalent, reviewChallenge } from "@/app/actions";
-import { MatchBreakdown } from "@/components/MatchBreakdown";
-import { SubmitButton } from "@/components/SubmitButton";
-import { Hidden } from "@/components/ui";
-import { DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
-import type { ChallengeRow, Talent } from "@/lib/challenge-store";
-import { MIN_ATTEMPTS } from "@/lib/talents";
+}
 
 /** Profils recommandés pour une mission, d'après leurs résultats aux mini-défis. */
 export function RecommendedTalents({ missionId, talents, skillName }: { missionId: string; talents: Talent[]; skillName: Map<string, string> }) {
@@ -215,5 +215,4 @@ function MissionChallenge({ challenge: c }: { challenge: ChallengeRow }) {
       </div>
     </details>
   );
->>>>>>> e89303474f8556b136f1b70cd824a96148e9f5b9
 }

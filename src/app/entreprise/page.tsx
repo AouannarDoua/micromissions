@@ -11,11 +11,7 @@ import { acceptApplication, closeMission, openDispute, rejectApplication, reques
 import { Empty, Flash, Hidden, Pill, SkillChip, type SearchParams } from "@/components/ui";
 import { findTalents, type ChallengeRow, type Talent } from "@/lib/challenge-store";
 import { BriefAssistant } from "./BriefAssistant";
-<<<<<<< HEAD
-import { Talents } from "./Talents";
-=======
-import { MissionChallenges, RecommendedTalents } from "./Talents";
->>>>>>> e89303474f8556b136f1b70cd824a96148e9f5b9
+import { Talents, MissionChallenges, RecommendedTalents } from "./Talents";
 
 type App = {
   id: string;
