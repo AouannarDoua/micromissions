@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   aggregateScores,
+  uncoveredSkills,
   domainOfCategory,
   MAX_PER_MISSION,
   pickMission,
@@ -186,19 +187,29 @@ export async function buildOutcome(c: ChallengeRow, a: AttemptRow, studentId: st
  */
 export async function createMissionChallenges(missionId: string): Promise<number> {
   const db = createServiceClient();
-  const [{ data: m }, { data: existing }, skillInfo] = await Promise.all([
+  const [{ data: m }, { data: existing, error: lookupError }, skillInfo] = await Promise.all([
     db.from("missions").select("title, summary, description, deliverables, level, mission_skills(skill_id, importance)").eq("id", missionId).single(),
-    db.from("challenges").select("prompt, status").eq("mission_id", missionId),
+    db.from("challenges").select("prompt, status, skill_id").eq("mission_id", missionId),
     loadSkillDomains(db),
   ]);
   if (!m) throw new Error("Mission introuvable.");
-  const count = Math.min(CHALLENGES_PER_MISSION, MAX_PER_MISSION - (existing ?? []).filter((c) => c.status !== "retire").length);
+  if (lookupError) throw new Error("Impossible de vérifier les défis existants.");
+  const count = MAX_PER_MISSION - (existing ?? []).filter(c=>c.status!=="retire").length;
   if (count <= 0) return 0;
   const skills = [...(m.mission_skills as MissionSkill[])]
     .sort((a, b) => b.importance - a.importance)
     .flatMap((s) => (skillInfo.has(s.skill_id) ? [{ id: s.skill_id, name: skillInfo.get(s.skill_id)!.name }] : []));
   if (!skills.length) return 0;
-  const drafts = await generateChallenges({ ...m, skills }, count, (existing ?? []).map((c) => c.prompt));
+  const missing = uncoveredSkills(skills,existing ?? []);
+  const targets = missing.length ? missing.slice(0,count) : skills;
+  const size = missing.length ? targets.length : Math.min(count,CHALLENGES_PER_MISSION);
+  const generated = await generateChallenges({ ...m, skills:targets }, size, (existing ?? []).map(c=>c.prompt));
+  const seen = new Set<string>();
+  const drafts = generated.filter(d=>{
+    if (missing.length && seen.has(d.skill_id)) return false;
+    seen.add(d.skill_id);
+    return true;
+  });
   if (!drafts.length) return 0;
   const { error } = await db.from("challenges").insert(
     drafts.map((d) => ({

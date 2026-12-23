@@ -2,7 +2,7 @@ import { createChallenge, generateMissionChallenges, inviteTalent, reviewChallen
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Hidden } from "@/components/ui";
-import { DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
+import { uncoveredSkills, DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
 import type { ChallengeRow, Talent } from "@/lib/challenge-store";
 import { MIN_ATTEMPTS } from "@/lib/talents";
 
@@ -49,6 +49,8 @@ export function RecommendedTalents({ missionId, talents, skillName }: { missionI
 
 /** Défis d'une mission : relecture de ceux de l'IA, génération à la demande et rédaction par l'entreprise. */
 export function MissionChallenges({ missionId, challenges, skills }: { missionId: string; challenges: ChallengeRow[]; skills: { id: string; name: string }[] }) {
+  const missing = uncoveredSkills(skills,challenges);
+  const pending = challenges.filter(c=>c.status==="a_valider").length;
   const online = challenges.filter((c) => c.status === "actif").length;
   const f = (name: string) => `${name}-${missionId}`;
   return (
@@ -56,8 +58,9 @@ export function MissionChallenges({ missionId, challenges, skills }: { missionId
       <b>Mini-défis de cette mission</b>
       <p className="small muted">
         {online ? `${online} en ligne dans le fil des étudiants.` : "Aucun défi en ligne : les étudiants ne voient pas encore cette mission dans leur fil de défis."}
-        {" "}Trois défis en ligne permettent d&apos;évaluer un candidat sur votre seule mission.
       </p>
+      {pending>0 && <p className="small">{pending} à valider. Les scores évolueront après les réponses des étudiants.</p>}
+      {missing.length>0 && <p className="small">Compétences sans défi ni brouillon · {missing.map(k=>k.name).join(", ")}</p>}
       {challenges.map((c) => <MissionChallenge key={c.id} challenge={c} />)}
       {challenges.length < MAX_PER_MISSION && (
         <>
