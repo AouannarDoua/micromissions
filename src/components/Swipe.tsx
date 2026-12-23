@@ -1,11 +1,12 @@
 "use client";
 
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { recordFeedback } from "@/app/feedback";
-import { missionPath, swipeDirection } from "@/lib/swipe";
+import { deckState, missionPath, swipeDirection } from "@/lib/swipe";
 
-type Card = { id: string; initial?: string };
+type Card = { id: string; title: string; initial?: string };
 type Vote = "like" | "skip" | "reset";
 
 export function SwipeFeed({ student, cards, children }: {
@@ -35,24 +36,31 @@ export function SwipeFeed({ student, cards, children }: {
   }
 
   const content = Children.toArray(children);
-  const visible = cards.map((card,i) => ({ card, node: content[i] }))
-    .filter(({card}) => (local[card.id] ?? card.initial) !== "skip");
-  return <div className="grid gap-3">
-    {last && <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-xl p-3 shadow-lg" style={{background:"var(--surface)"}}>
-      Mission masquée
-      <button type="button" className="link" onClick={() => decide(last,last.initial==="like"?"like":"reset",false)}>Annuler</button>
-    </div>}
+  const {current,count,saved}=deckState(cards,local);
+  const active=current===null ? null : cards[current];
+  return <div className="grid min-w-0 gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 small">
+      <span role="status">{count} mission{count===1?"":"s"} à découvrir</span>
+      {last && <button type="button" className="link" onClick={()=>decide(last,"reset",false)}>↶ Annuler le dernier passage</button>}
+    </div>
+    {active && current!==null ? (
+      <Swipe key={active.id} id={active.id} choose={action=>decide(active,action)}>
+        {content[current]}
+      </Swipe>
+    ) : <p className="small muted" role="status">Vous avez parcouru toutes les missions de cette sélection.</p>}
+    {saved.length>0 && <details>
+      <summary>Missions enregistrées ({saved.length})</summary>
+      {saved.map(i=><div key={cards[i].id} className="flex items-center justify-between gap-3 py-2">
+        <Link className="link" href={missionPath(cards[i].id)}>{cards[i].title}</Link>
+        <button type="button" className="btn ghost sm" onClick={()=>decide(cards[i],"reset",false)}>Retirer</button>
+      </div>)}
+    </details>}
     {offline && <p className="small muted" role="status">Préférences non synchronisées. Elles restent disponibles dans cet onglet.</p>}
-    {!visible.length && <p className="small muted">Vous avez parcouru toutes les missions de cette sélection.</p>}
-    {visible.map(({card,node}) => <Swipe key={card.id} id={card.id}
-      liked={(local[card.id] ?? card.initial)==="like"} choose={action=>decide(card,action)}>
-      {node}
-    </Swipe>)}
   </div>;
 }
 
-function Swipe({id,liked,children,choose}:{
-  id:string; liked:boolean; children:ReactNode; choose:(action:Vote)=>void;
+function Swipe({id,children,choose}:{
+  id:string; children:ReactNode; choose:(action:"like"|"skip")=>void;
 }) {
   const ref=useRef<HTMLDivElement>(null);
   const start=useRef<{pointer:number;x:number;y:number}|null>(null);
@@ -70,7 +78,7 @@ function Swipe({id,liked,children,choose}:{
     return ()=>observer.disconnect();
   },[id]);
   function cancel(){ start.current=null; setDrag(0); }
-  return <div className="min-w-0 overflow-clip">
+  return <div className="mission-deck min-w-0 overflow-clip">
     <div ref={ref} className="relative" style={{touchAction:"pan-y pinch-zoom",userSelect:"none"}}
       onPointerDown={e=>{
         if(!e.isPrimary || e.button!==0 || (e.target as Element).closest("button,input,textarea,a,summary,form,select,[contenteditable]")) return;
@@ -100,10 +108,9 @@ function Swipe({id,liked,children,choose}:{
         transform:"translateX("+drag+"px)",transitionDuration:drag?"0ms":"150ms"
       }}>{children}</div>
     </div>
-    <div className="flex flex-wrap items-center gap-2 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-2">
       <button type="button" className="btn ghost sm" onClick={()=>choose("skip")}>← Passer</button>
-      <button type="button" className="btn sm" onClick={()=>choose("like")}>{liked?"✓ Ouvrir la mission →":"J’aime et je consulte →"}</button>
-      {liked && <button type="button" className="link" onClick={()=>choose("reset")}>Retirer mon intérêt</button>}
+      <button type="button" className="btn sm" onClick={()=>choose("like")}>Enregistrer et ouvrir →</button>
     </div>
   </div>;
 }

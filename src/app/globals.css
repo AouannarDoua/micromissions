@@ -283,3 +283,11 @@ button.link { color: var(--teal); text-decoration: underline; background: none; 
 .bd-fill.domaine { background: #6b4fa0; }
 @media (max-width: 640px) { .defis-scroll { scroll-margin-top: 172px; } }
 @media (prefers-reduced-motion: reduce) { .defi-timer span { transition: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mission-deck { animation: deck-enter 180ms ease-out; }
+  @keyframes deck-enter {
+    from { opacity: .55; transform: translateY(6px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+}

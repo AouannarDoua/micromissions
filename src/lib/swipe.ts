@@ -6,3 +6,13 @@ export function swipeDirection(dx: number, dy: number) {
 export function missionPath(id: string) {
   return "/missions/" + encodeURIComponent(id);
 }
+
+export function deckState(cards: {id:string; initial?:string}[], votes: Record<string,string>) {
+  const remaining:number[]=[], saved:number[]=[];
+  cards.forEach(({id,initial},index)=>{
+    const vote=votes[id] ?? initial;
+    if(vote==="like") saved.push(index);
+    else if(vote!=="skip") remaining.push(index);
+  });
+  return {current:remaining[0] ?? null, count:remaining.length, saved};
+}

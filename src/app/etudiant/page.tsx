@@ -10,7 +10,7 @@ import { cosine, parseVector, topBoosts } from "@/lib/recommendation";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { LEVEL_LABEL, levelOf, mad, type Level, type Mission } from "@/lib/types";
-import { applyToMission, deliverMission, openDispute, reviewMission } from "@/app/actions";
+import { deliverMission, openDispute, reviewMission } from "@/app/actions";
 import { Empty, Flash, Hidden, Pill, SkillChip } from "@/components/ui";
 
 const BADGES: [string, string][] = [
@@ -92,7 +92,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
       {profileEmpty && <p className="notice info">Ajoutez vos compétences dans <Link className="link" href="/profil">votre profil</Link> pour recevoir des recommandations.</p>}
 
       <section className="grid items-start gap-5 lg:grid-cols-[3.5fr_8.5fr]">
-        <aside className="panel">
+        <aside className="panel order-last lg:order-first">
           <div>
             <h2>{me?.full_name || "Mon profil"}</h2>
             <p className="small muted">{sp?.filiere} {sp?.etablissement && `· ${sp.etablissement}`} {me?.city && `· ${me.city}`}</p>
@@ -126,9 +126,11 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
           <section className="panel">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2>Missions pour vous</h2>
-              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts · Glissez à droite pour aimer et ouvrir la mission, à gauche pour la masquer</span>
+              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts · À gauche pour passer, à droite pour enregistrer et ouvrir la mission.</span>
             </div>
-            <form className="grid gap-2 sm:grid-cols-[1fr_180px_180px_auto]">
+            <details open={!!(p.q || p.ville || p.budget)}>
+              <summary>Rechercher et filtrer</summary>
+              <form className="grid gap-2 mt-2 sm:grid-cols-2">
               <input name="q" type="text" defaultValue={p.q ?? ""} placeholder="Rechercher : design, Excel, landing page…" aria-label="Rechercher" />
               <select name="ville" defaultValue={p.ville ?? ""} aria-label="Ville">
                 <option value="">Toutes les villes</option>
@@ -138,7 +140,8 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                 {[1000, 2000, 3000, 4000, 6000].map((b) => <option key={b} value={b}>Budget jusqu&apos;à {mad(b)}</option>)}
               </select>
               <button className="btn ghost sm">Filtrer</button>
-            </form>
+              </form>
+            </details>
             {shadow.length>0 && <details>
               <summary>Comparaison expérimentale · modèle entraîné sur données simulées</summary>
               <p className="small muted">Classement alternatif sans effet sur votre fil</p>
@@ -147,7 +150,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
             {feed.length === 0 ? (
               <Empty title="Aucune mission à proposer">Élargissez les filtres ou complétez vos compétences.</Empty>
             ) : (
-              <SwipeFeed key={s.id} student={s.id} cards={feed.map(({m})=>({id:m.id,initial:student.decisions[m.id]}))}>
+              <SwipeFeed key={s.id} student={s.id} cards={feed.map(({m})=>({id:m.id,title:m.title,initial:student.decisions[m.id]}))}>
                 {feed.map(({ m, r, boosts }) => (
                   <article key={m.id} id={`f-${m.id}`} className="mcard">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -169,20 +172,11 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                         boosts={boosts.map((b) => ({ name: skillName.get(b.skill) ?? b.skill, gain: b.gain }))}
                       />
                     </details>
-                    <p className="small">{m.summary}</p>
+                    <p className="small line-clamp-3">{m.summary}</p>
                     <div className="small muted flex flex-wrap gap-x-4"><b style={{ color: "var(--ink)" }}>{mad(m.price_min)} – {mad(m.price_max)}</b><span>{m.duration_days} jours</span><span>{LEVEL_LABEL[m.level]}</span></div>
                     <div className="flex flex-wrap gap-2">
                       {(m.mission_skills ?? []).map((k) => <SkillChip key={k.skill_id} name={skillName.get(k.skill_id) ?? k.skill_id} miss={!skillMap[k.skill_id]} />)}
                     </div>
-                    <details>
-                      <summary>Postuler</summary>
-                      <form action={applyToMission} className="mt-2 grid gap-2">
-                        <Hidden name="missionId" value={m.id} /><Hidden name="back" value="/etudiant" />
-                        <label htmlFor={`msg-${m.id}`}>Votre message à {m.company_profiles?.name}</label>
-                        <textarea id={`msg-${m.id}`} name="message" required minLength={10} defaultValue="Bonjour, votre mission correspond à mes compétences. Je peux livrer dans les délais indiqués." />
-                        <div><button className="btn sm">Envoyer ma candidature</button></div>
-                      </form>
-                    </details>
                   </article>
                 ))}
               </SwipeFeed>
