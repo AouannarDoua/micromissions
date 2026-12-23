@@ -106,16 +106,9 @@ npm run build   # vérification TypeScript et compilation
 
 ## Matching MicroMissions
 
-Le fil étudiant et les Reels classent les offres. L’espace entreprise classe les candidatures reçues. Le dépôt de candidature utilise le même calcul et arrondit le score à l’entier pour la colonne SQL existante.
+Le moteur hybride classe le fil, les Reels, les candidatures et les talents présélectionnés. Les résultats des défis, la couverture des compétences et les projets validés contribuent à une note expliquée. Les préférences de l’étudiant restent privées. Un glissement à droite indique son intérêt, un glissement à gauche masque l’offre. Les deux gestes sont réversibles.
 
-| Critère | Poids |
-| --- | ---: |
-| Compétences déclarées | 45 |
-| Meilleure mission validée du portfolio | 25 |
-| Disponibilité | 20 |
-| Ville commune ou préférence | 5 |
-| Cosinus des embeddings borné entre 0 et 1 | 5 |
+La migration 0006 ajoute le journal des interactions après les migrations existantes. Le modèle LambdaMART entraîné sur simulation est disponible en comparaison locale facultative.
 
-Sans paire de vecteurs valides, le dénominateur passe de 100 à 95. La réputation et le niveau restent des informations de profil. Une compétence d’importance 1 compte pour 0,4 et les autres pour 1. La couverture du portfolio reprend cette règle pour chaque projet séparément. Le lien externe du portfolio ne suffit pas et aucune URL personnelle n’est téléchargée.
-
-Le schéma actuel exprime les durées en jours et fournit la ville du compte entreprise. Les missions validées en tant que prestataire servent de justificatifs. Les champs optionnels de déplacement, présence, disponibilité explicite, préférences et échéance sont pris en charge par le moteur mais ne sont pas fournis par ces formulaires. Une durée supérieure à la disponibilité fait perdre les points de disponibilité. Seule une échéance explicitement stricte en fait un motif d’exclusion.
+- [Rapport XAI et comparaison des méthodes](RAPPORT_XAI_MATCHING.md)
+- [Installation et protocole reproductible](ranking/README.md)

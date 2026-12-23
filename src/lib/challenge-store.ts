@@ -1,3 +1,6 @@
+import { relevance } from "./hybrid";
+import { matchContext } from "./match-context";
+import { cosine, parseVector } from "./recommendation";
 import type { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
@@ -255,7 +258,7 @@ const POOL = 100;
 export const MAX_TALENTS = 5;
 
 /** Classe les étudiants pour une mission : présélection par score de domaine, puis score détaillé. */
-export async function findTalents(mission: { id: string; duration_days: number; mission_skills?: MissionSkill[] }): Promise<Talent[]> {
+export async function findTalents(mission: { level: Level; embedding?: unknown; id: string; duration_days: number; mission_skills?: MissionSkill[] }): Promise<Talent[]> {
   const db = createServiceClient();
   const skillInfo = await loadSkillDomains(db);
   const need = {
@@ -267,7 +270,7 @@ export async function findTalents(mission: { id: string; duration_days: number; 
 
   const { data: pool, error } = await db
     .from("student_scores")
-    .select("student_id, student_profiles!inner(score, availability_days, filiere, recommandable, profiles(full_name, city))")
+    .select("student_id, student_profiles!inner(embedding, score, availability_days, filiere, recommandable, profiles(full_name, city))")
     .eq("scope", "domaine")
     .eq("key", domain)
     .eq("student_profiles.recommandable", true)
@@ -279,16 +282,18 @@ export async function findTalents(mission: { id: string; duration_days: number; 
   }
   const students = (pool ?? []) as unknown as {
     student_id: string;
-    student_profiles: { score: number; availability_days: number; filiere: string; profiles: { full_name: string; city: string } | null };
+    student_profiles: { embedding: unknown; score: number; availability_days: number; filiere: string; profiles: { full_name: string; city: string } | null };
   }[];
   if (!students.length) return [];
 
   const ids = students.map((s) => s.student_id);
+  const context=await matchContext(db,ids);
+  const mv=parseVector(mission.embedding);
   const skillIds = need.mission_skills.map((s) => s.skill_id);
   const domains = [...new Set(need.mission_skills.map((s) => s.domain))];
   const [{ data: scores }, { data: declared }, { data: apps }, { data: invites }] = await Promise.all([
     db.from("student_scores").select("student_id, scope, key, score, attempts, correct, avg_ms").in("student_id", ids).in("key", [...skillIds, ...domains]).limit(5000),
-    db.from("student_skills").select("student_id, skill_id").in("student_id", ids).in("skill_id", skillIds),
+    db.from("student_skills").select("student_id, skill_id, level").in("student_id", ids).in("skill_id", skillIds),
     db.from("applications").select("student_id").eq("mission_id", mission.id),
     db.from("mission_invitations").select("student_id").eq("mission_id", mission.id),
   ]);
@@ -301,12 +306,16 @@ export async function findTalents(mission: { id: string; duration_days: number; 
       const byKey = (scope: string) => Object.fromEntries(own.filter((x) => x.scope === scope).map((x) => [x.key, x]));
       const sp = s.student_profiles;
       const byDomain = byKey("domaine");
+      const sv=parseVector(sp.embedding);
+      const skills=Object.fromEntries((declared??[]).filter(k=>k.student_id===s.student_id).map(k=>[k.skill_id,k.level]));
+      const hybrid=relevance({...context(s.student_id),skills,score:sp.score,availability_days:sp.availability_days},
+        {...need,level:mission.level},{cosine:sv&&mv?cosine(sv,mv):null});
       return {
         id: s.student_id,
         name: sp.profiles?.full_name || "Étudiant",
         city: sp.profiles?.city ?? "",
         filiere: sp.filiere,
-        match: talentMatch(
+        match: { ...talentMatch(
           {
             domains: byDomain,
             skills: byKey("competence"),
@@ -315,7 +324,7 @@ export async function findTalents(mission: { id: string; duration_days: number; 
             availability_days: sp.availability_days,
           },
           need,
-        ),
+        ), score:hybrid.score, parts:hybrid.parts },
         stats: byDomain[domain],
         applied: applied.has(s.student_id),
         invited: invited.has(s.student_id),

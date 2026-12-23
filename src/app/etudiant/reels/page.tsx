@@ -1,8 +1,10 @@
+import { semanticScores } from "@/lib/ranking-service";
 import Link from "next/link";
+import { relevance } from "@/lib/hybrid";
 import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { cosine, parseVector, relevance } from "@/lib/recommendation";
+import { cosine, parseVector } from "@/lib/recommendation";
 import { fallbackReel, type Reel } from "@/lib/ai/reel";
 import { fallbackScene, type Scene } from "@/lib/ai/scene";
 import type { Level, Mission } from "@/lib/types";
@@ -24,7 +26,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     supabase.from("applications").select("mission_id").eq("student_id", s.id),
   ]);
 
-  const context = await matchContext(supabase, [s.id]);
+  const context = await matchContext(supabase, [s.id], s.id);
   const skillName = new Map((skills ?? []).map((k) => [k.id, k.name]));
   const student = { ...context(s.id),
     score: sp?.score ?? 0,
@@ -33,12 +35,14 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
   };
   const applied = new Set((apps ?? []).map((a) => a.mission_id));
 
+  const semantic=await semanticScores(Object.keys(student.skills).map(k=>skillName.get(k)??k),
+    ((open??[]) as unknown as Mission[]).filter(m=>!applied.has(m.id)&&student.decisions[m.id]!=="skip"));
   const sv = parseVector(sp?.embedding);
   const items: ReelCardData[] = ((open ?? []) as unknown as (Row & { embedding: unknown })[])
-    .filter((m) => !applied.has(m.id))
+    .filter((m) => !applied.has(m.id) && student.decisions[m.id]!=="skip")
     .map((m) => {
       const mv = parseVector(m.embedding);
-      return { m, r: relevance(student, { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { cosine: sv && mv ? cosine(sv, mv) : null }) };
+      return { m, r: relevance(student, { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { semantic:semantic.get(m.id), cosine: sv && mv ? cosine(sv, mv) : null }) };
     })
     .filter(({ r }) => !r.excluded)
     .sort((a, b) => b.r.score - a.r.score)

@@ -1,11 +1,13 @@
+import { shadowRanks } from "@/lib/ranking-service";
 import Link from "next/link";
+import { relevance } from "@/lib/hybrid";
 import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
 import { MAX_REVISIONS } from "@/lib/workflow";
 import { LEVEL_LABEL, levelOf, mad, type Level, type Mission, type Skill } from "@/lib/types";
-import { cosine, parseVector, relevance } from "@/lib/recommendation";
+import { cosine, parseVector } from "@/lib/recommendation";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { acceptApplication, closeMission, openDispute, rejectApplication, requestRevision, reviewMission, validateDelivery } from "@/app/actions";
 import { Empty, Flash, Hidden, Pill, SkillChip, type SearchParams } from "@/components/ui";
@@ -108,7 +110,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
   );
 }
 
-function MissionActions({ context, m, me, skillsByStudent, skillName, talents, challenges }: { context: Awaited<ReturnType<typeof matchContext>>; m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string>; talents: Talent[]; challenges: ChallengeRow[] }) {
+async function MissionActions({ context, m, me, skillsByStudent, skillName, talents, challenges }: { context: Awaited<ReturnType<typeof matchContext>>; m: Row; me: string; skillsByStudent: Record<string, Record<string, Level>>; skillName: Map<string, string>; talents: Talent[]; challenges: ChallengeRow[] }) {
   const path = "/entreprise";
   if (m.status === "publiee") {
     const mv = parseVector(m.embedding);
@@ -125,11 +127,15 @@ function MissionActions({ context, m, me, skillsByStudent, skillName, talents, c
         return { ...a, live: r };
       })
       .sort((a, b) => b.live.score - a.live.score);
+    const shadow=await shadowRanks(apps.map(a=>a.live));
     return (
-      <div className="grid gap-2 border-t pt-3" style={{ borderColor: "var(--line)" }}>
+      <div className="grid gap-2 border-t pt-3"  style={{ borderColor: "var(--line)" }}>
         {apps.length ? (
           <>
             <p className="small muted">{apps.length} candidat{apps.length > 1 ? "s" : ""}, classés par pertinence</p>
+            {shadow.length>0 && <details><summary>Simulation LambdaMART · classement expérimental</summary>
+              <ol>{shadow.slice(0,5).map(i=><li key={apps[i].id}>{apps[i].student_profiles?.profiles?.full_name??"Étudiant"}</li>)}</ol>
+            </details>}
             {apps.map((a) => {
               const st = a.student_profiles;
               return (

@@ -1,0 +1,17 @@
+import {PGlite} from './private/node_modules/@electric-sql/pglite/dist/index.js';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const p=new PGlite();
+const a='00000000-0000-0000-0000-000000000001',b='00000000-0000-0000-0000-000000000002';
+await p.exec(`create role anon;create role authenticated; create role service_role bypassrls;
+create schema auth; create function auth.uid() returns uuid language sql stable as $$select '${a}'::uuid$$;
+grant usage on schema auth to authenticated;
+create table student_profiles(user_id uuid primary key);create table missions(id uuid primary key);
+insert into student_profiles values ('${a}'),('${b}'); insert into missions values ('${a}');`);
+const sql=readFileSync('supabase/migrations/0006_match_events.sql','utf8');
+await p.exec(sql);await p.exec(sql);
+await p.exec(`set role service_role;insert into match_events(student_id,mission_id,action) values ('${a}','${a}','like'),('${b}','${a}','skip');set role authenticated;`);
+assert.deepEqual((await p.query('select action from match_events')).rows,[{action:'like'}]);
+await assert.rejects(p.exec(`insert into match_events(student_id,mission_id,action) values ('${a}','${a}','like')`));
+await p.exec('set role anon');await assert.rejects(p.exec('select * from match_events'));
+await p.close();console.log("RLS tests passed");

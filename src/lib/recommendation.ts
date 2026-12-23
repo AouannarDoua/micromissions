@@ -1,7 +1,7 @@
 import type { Level, MissionSkill } from "./types";
 
 export interface StudentForMatch {
-  score: number; // Displayed separately as reputation. Never used to rank students.
+  score: number; // Reputation. The legacy baseline ignores this signal.
   availability_days: number | null;
   skills: Record<string, Level>;
   city?: string | null;
@@ -23,7 +23,7 @@ export interface MissionForMatch {
 }
 
 export interface MatchPart {
-  key: "competences" | "portfolio" | "localite" | "affinite" | "niveau" | "reputation" | "disponibilite" | "performance" | "domaine";
+  key: "competences" | "portfolio" | "ville" | "localite" | "affinite" | "niveau" | "reputation" | "disponibilite" | "performance" | "domaine";
   label: string;
   points: number;
   max: number;
@@ -41,19 +41,19 @@ export interface Relevance {
 const clean = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/[-_\s]+/g, " ");
 const aliases = new Map<string, string>();
 for (const group of [
-  ["nlp", "natural language processing", "traitement automatique du langage", "taln"],
+  ["ml","machine learning","apprentissage automatique","تعلم الآلة"], ["nlp", "natural language processing", "traitement automatique du langage", "taln"],
   ["rag", "retrieval augmented generation"], ["react", "react.js", "reactjs"],
   ["next.js", "nextjs", "next js"], ["node.js", "nodejs", "node js"],
   ["ros2", "ros 2"], ["power bi", "powerbi"], ["spark", "apache spark"],
   ["azure", "microsoft azure"], ["fastapi", "fast api"],
   ["montage vidéo", "montage", "video editing", "مونتاج", "مونتاج فيديو", "montage reels"],
   ["tournage", "film", "filming", "تصوير", "captation"],
-  ["développement web", "web", "html", "تطوير الويب", "site web"],
+  ["développement web", "web", "تطوير الويب", "site web"],
   ["tableur", "excel", "google sheets", "spreadsheet", "إكسل"],
   ["analyse de données", "data analysis", "تحليل البيانات", "data"],
 ]) for (const alias of group) aliases.set(clean(alias), group[0]);
 
-const canonical = (id: string) => aliases.get(clean(id)) ?? clean(id);
+export const canonical = (id: string) => aliases.get(clean(id)) ?? clean(id);
 const skillSet = (ids: string[]) => new Set(ids.map(canonical));
 export const affinityFromCosine = (cos: number) => Math.max(0, Math.min(1, cos));
 const round1 = (n: number) => Math.round(n * 10) / 10;
