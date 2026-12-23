@@ -55,7 +55,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
         <p>{m.summary}</p>
         <p className="small whitespace-pre-line">{m.description}</p>
         <div className="small muted flex flex-wrap gap-x-4">
-          <b style={{ color: "var(--ink)" }}>{m.agreed_price ? mad(m.agreed_price) : `${mad(m.price_min)} – ${mad(m.price_max)}`}</b>
+          <b style={{ color: "var(--ink)" }}>{m.agreed_price ? mad(m.agreed_price) : m.price_min===m.price_max ? mad(m.price_min) : `${mad(m.price_min)} – ${mad(m.price_max)}`}</b>
           <span>{m.duration_days} jours</span><span>{LEVEL_LABEL[m.level]}</span><span>{m.revisions} révision(s) utilisée(s)</span>
         </div>
         <div><h3>Livrables</h3><ul className="list-disc pl-5 small">{m.deliverables.map((d) => <li key={d}>{d}</li>)}</ul></div>

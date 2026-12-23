@@ -343,3 +343,49 @@ header.sticky { box-shadow: 0 3px 24px #4338ca08; }
   .mission-deck .mcard { gap:8px; }
   .mission-cover { aspect-ratio: 2.4; }
 }
+
+/* Accueil et connexion */
+.welcome { display:grid; gap:42px; padding-top:clamp(0px,3vw,40px); }
+.welcome-intro { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center; }
+.welcome h1 { font-size:clamp(2.75rem,5.3vw,5rem); font-weight:780; line-height:1.01; letter-spacing:-.06em; margin:20px 0; }
+.welcome em { display:block; color:var(--accent); font-style:normal; }
+.welcome p { color:var(--muted); line-height:1.65; }
+.welcome-intro > div:first-child > p:not(.small) { font-size:1.12rem; max-width:490px; margin-bottom:26px; }
+.welcome-intro .small { margin-top:16px; }
+.welcome-art { min-height:460px; background:center / cover url('/atlas-dawn.svg'); border-radius:36px; display:grid; place-items:end center; padding:8%; }
+.welcome-example,.login-ticket { background:rgba(255,255,255,.91); border:1px solid white; backdrop-filter:blur(22px); box-shadow:0 30px 70px #2c206936,0 5px 18px #37286312; border-radius:26px; }
+.welcome-example { display:grid; padding:25px; gap:13px; width:min(370px,100%); }
+.welcome-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
+.welcome-steps article { border-top:1px solid #d6d5eb; padding-top:20px; }
+.welcome-steps span { color:var(--accent); font-family:var(--mono); }
+.welcome-steps h2 { margin:10px 0; font-size:1.12rem; }
+body:has(.login-stage) > header { display:none; }
+main.wrap:has(.login-stage) { padding:0; margin:0; max-width:none; }
+.login-stage { min-height:100dvh; isolation:isolate; position:relative; overflow:hidden; display:grid; place-items:center; padding:28px 16px; }
+.login-stage::before { content:""; position:absolute; inset:-16px; background:center / cover url('/atlas-dawn.svg'); filter:blur(5px); z-index:-2; }
+.login-stage::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(145deg,#f2edff40,#5371c515); }
+.login-ticket { width:min(432px,100%); padding:clamp(24px,4vw,42px); position:relative; }
+.login-brand { font-family:var(--display); font-size:1.45rem; font-weight:800; letter-spacing:-.05em; }
+.login-brand span { color:var(--accent); }
+.login-ticket h1 { font-size:2.1rem; font-weight:750; margin:26px 0 7px; letter-spacing:-.045em; }
+.login-ticket form { margin:24px 0; gap:18px; }
+.login-ticket input { background:white; padding:13px 15px; border-radius:13px; }
+.login-ticket .btn { min-height:49px; border-radius:14px; background:linear-gradient(110deg,#4737c7,#7350dc); }
+.login-ticket > p:last-child { text-align:center; }
+@media(prefers-reduced-motion:no-preference){
+  .login-ticket { animation:ticket-arrive .6s ease-out both; }
+  .welcome-example { animation:gentle-float 6s ease-in-out infinite; }
+  @keyframes ticket-arrive { from {opacity:0; transform:translateY(18px)} to {opacity:1;transform:none} }
+  @keyframes gentle-float { 50% { transform:translateY(-7px) } }
+}
+@media(max-width:800px){
+  .welcome-intro,.welcome-steps { grid-template-columns:1fr; gap:25px; }
+  .welcome-art { min-height:340px; padding:6%; }
+  .welcome-example { padding:18px; }
+}
+
+.mission-editor .eyebrow { padding-top:12px; border-top:1px solid var(--line); }
+.mission-editor input[type=date] { background:#fafaff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; width:100%; color:var(--ink); }
+.mission-editor label :is(input:not([type=checkbox]),select,textarea) { margin-top:6px; font-weight:400; }
+.mission-editor .skill button { cursor:pointer; font-weight:600; }
+.mission-editor .skill .link { font-size:.72rem; text-decoration:underline; }

@@ -1,3 +1,4 @@
+import { readTerms } from "@/lib/mission-terms";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 import { semanticScores, shadowRanks } from "@/lib/ranking-service";
@@ -52,7 +53,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     .filter((m) => !applied.has(m.id))
     .map((m) => {
       const mv = parseVector(m.embedding);
-      const mm = { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] };
+      const mm = { ...readTerms(m.description,m.company_profiles?.profiles?.city), level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] };
       const opts = { semantic:semantic.get(m.id), cosine: sv && mv ? cosine(sv, mv) : null };
       return { m, r: relevance(student, mm, opts), boosts: skillBoosts(student, mm, opts) };
     })
@@ -60,12 +61,12 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
   const coach = topBoosts(scored.filter(({m})=>student.decisions[m.id]!=="skip"));
   const feed = scored
     .filter(({ m }) => m.price_min <= budget)
-    .filter(({ m }) => !p.ville || m.company_profiles?.profiles?.city === p.ville)
+    .filter(({ m }) => !p.ville || readTerms(m.description,m.company_profiles?.profiles?.city).city === p.ville)
     .filter(({ m }) => !q || `${m.title} ${(m.mission_skills ?? []).map((k) => skillName.get(k.skill_id)).join(" ")}`.toLowerCase().includes(q))
     .sort((a, b) => b.r.score - a.r.score);
   const visible=feed.filter(({m})=>student.decisions[m.id]!=="skip");
   const shadow=await shadowRanks(visible.map(item=>item.r));
-  const cities = [...new Set(((open ?? []) as unknown as Feed[]).map((m) => m.company_profiles?.profiles?.city).filter(Boolean))] as string[];
+  const cities = [...new Set(((open ?? []) as unknown as Feed[]).map((m) => readTerms(m.description,m.company_profiles?.profiles?.city).city).filter(Boolean))] as string[];
   const lvl = levelOf(student.score);
   const owned = new Set((badges ?? []).map((b) => b.badge));
   const profileEmpty = !mySkills?.length;
@@ -159,7 +160,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h3>{m.title}</h3>
-                        <p className="small muted">{m.company_profiles?.name} {m.company_profiles?.profiles?.city && `· ${m.company_profiles.profiles.city}`} {m.company_profiles?.verified && "· vérifiée"}</p>
+                        <p className="small muted">{m.company_profiles?.name} {readTerms(m.description,m.company_profiles?.profiles?.city).city && `· ${readTerms(m.description,m.company_profiles?.profiles?.city).city}`} {m.company_profiles?.verified && "· vérifiée"}</p>
                       </div>
                       <span className="match">{r.score}<small>pour vous</small></span>
                     </div>
@@ -176,7 +177,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                       />
                     </details>
                     <p className="small line-clamp-3">{m.summary}</p>
-                    <div className="small muted flex flex-wrap gap-x-4"><b style={{ color: "var(--ink)" }}>{mad(m.price_min)} – {mad(m.price_max)}</b><span>{m.duration_days} jours</span><span>{LEVEL_LABEL[m.level]}</span></div>
+                    <div className="small muted flex flex-wrap gap-x-4"><b style={{ color: "var(--ink)" }}>{m.price_min===m.price_max?mad(m.price_min):mad(m.price_min)+" – "+mad(m.price_max)}</b><span>{m.duration_days} jours</span><span>{LEVEL_LABEL[m.level]}</span></div>
                     <div className="flex flex-wrap gap-2">
                       {(m.mission_skills ?? []).map((k) => <SkillChip key={k.skill_id} name={skillName.get(k.skill_id) ?? k.skill_id} miss={!skillMap[k.skill_id]} />)}
                     </div>

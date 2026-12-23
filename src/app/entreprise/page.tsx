@@ -1,3 +1,4 @@
+import { readTerms } from "@/lib/mission-terms";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 import { shadowRanks } from "@/lib/ranking-service";
@@ -7,7 +8,7 @@ import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
-import { MAX_REVISIONS } from "@/lib/workflow";
+
 import { LEVEL_LABEL, levelOf, mad, type Level, type Mission, type Skill } from "@/lib/types";
 import { cosine, parseVector } from "@/lib/recommendation";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
@@ -78,7 +79,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
           Votre compte est en attente de vérification ICE/RC par l&apos;administrateur. <Link className="link" href="/profil">Compléter le profil</Link>
         </p>
       )}
-      <BriefAssistant supportsCover={!coverColumn.error} skills={(skills ?? []) as Skill[]} grid={grid ?? []} commission={commission} />
+      <BriefAssistant owner={s.id} supportsCover={!coverColumn.error} skills={(skills ?? []) as Skill[]} grid={grid ?? []} commission={commission} />
 
       <section className="panel">
         <div className="flex items-baseline justify-between">
@@ -97,7 +98,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
                   <Pill status={m.status} />
                 </div>
                 <div className="small muted flex flex-wrap gap-x-4">
-                  <b style={{ color: "var(--ink)" }}>{mad(m.price_min)} – {mad(m.price_max)}</b>
+                  <b style={{ color: "var(--ink)" }}>{m.price_min===m.price_max?mad(m.price_min):mad(m.price_min)+" – "+mad(m.price_max)}</b>
                   <span>{m.duration_days} jours</span>
                   <span>{LEVEL_LABEL[m.level]}</span>
                 </div>
@@ -125,7 +126,7 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
         const sv = parseVector(st?.embedding);
         const r = relevance(
           { ...context(a.student_id), score: st?.score ?? 0, availability_days: st?.availability_days ?? null, skills: skillsByStudent[a.student_id] ?? {} },
-          { city: context(me).city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] },
+          { ...readTerms(m.description,context(me).city), level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] },
           { cosine: sv && mv ? cosine(sv, mv) : null },
         );
         return { ...a, live: r };
@@ -201,7 +202,7 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
           <form action={validateDelivery}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Valider la livraison</button></form>
           <form action={requestRevision}>
             <Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} />
-            <button className="btn ghost sm" disabled={m.revisions >= MAX_REVISIONS}>{m.revisions >= MAX_REVISIONS ? "Révision déjà utilisée" : "Demander une révision (1 incluse)"}</button>
+            <button className="btn ghost sm" disabled={m.revisions >= readTerms(m.description).revision}>{m.revisions >= readTerms(m.description).revision ? "Aucune révision disponible" : "Demander une révision (1 incluse)"}</button>
           </form>
           <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button></form>
         </div>

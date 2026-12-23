@@ -1,3 +1,4 @@
+import { readTerms } from "@/lib/mission-terms";
 import { semanticScores } from "@/lib/ranking-service";
 import Link from "next/link";
 import { relevance } from "@/lib/hybrid";
@@ -42,7 +43,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     .filter((m) => !applied.has(m.id) && student.decisions[m.id]!=="skip")
     .map((m) => {
       const mv = parseVector(m.embedding);
-      return { m, r: relevance(student, { city: m.company_profiles?.profiles?.city, level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { semantic:semantic.get(m.id), cosine: sv && mv ? cosine(sv, mv) : null }) };
+      return { m, r: relevance(student, { ...readTerms(m.description,m.company_profiles?.profiles?.city), level: m.level, duration_days: m.duration_days, mission_skills: m.mission_skills ?? [] }, { semantic:semantic.get(m.id), cosine: sv && mv ? cosine(sv, mv) : null }) };
     })
     .filter(({ r }) => !r.excluded)
     .sort((a, b) => b.r.score - a.r.score)

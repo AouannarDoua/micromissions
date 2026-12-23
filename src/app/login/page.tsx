@@ -5,8 +5,11 @@ import { Flash, type SearchParams } from "@/components/ui";
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
   return (
-    <section className="panel mx-auto w-full max-w-md">
-      <h2>Connexion</h2>
+    <section className="login-stage">
+      <div className="login-ticket">
+      <Link href="/" className="login-brand" aria-label="MicroMissions · Accueil">micro<span>missions</span></Link>
+      <h1>Bon retour !</h1>
+      <p className="small muted">Connectez-vous à votre espace MicroMissions.</p>
       <Flash params={p} />
       <form action={signIn} className="grid gap-3">
         <input type="hidden" name="next" value={p.next ?? ""} />
@@ -23,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       <p className="small muted">
         Pas encore de compte ? <Link className="link" href="/signup">Créer un compte</Link>
       </p>
+      </div>
     </section>
   );
 }
