@@ -19,6 +19,8 @@ import { generateScene } from "@/lib/ai/scene";
 import { voiceScene } from "@/lib/ai/voice";
 import { mockupSpecSchema } from "@/lib/ai/mockup";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
+import { gradeAnswer, manualChallengeSchema, MAX_PER_MISSION, type ChallengeOutcome, type ChallengeQuestion } from "@/lib/challenges";
+import { addManualChallenge, buildOutcome, createMissionChallenges, findTalents, recomputeScores, type AttemptRow, type ChallengeRow } from "@/lib/challenge-store";
 
 /* ---------- utilitaires ---------- */
 function str(fd: FormData, key: string, max = 2000) {
@@ -213,6 +215,15 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
       }
     } catch (e) {
       console.error("Reel non généré (le script de secours sera affiché)", e);
+    }
+  });
+  // Mini-défis tirés de la mission : brouillons que l'entreprise relit avant leur mise en ligne.
+  after(async () => {
+    try {
+      const n = await createMissionChallenges(missionId);
+      if (n) await notify(s.id, `${n} mini-défi(s) à relire pour « ${d.title} »`, `/entreprise#m-${missionId}`);
+    } catch (e) {
+      console.error("Défis de la mission non générés", e);
     }
   });
   revalidatePath("/entreprise");
@@ -576,4 +587,153 @@ export async function importCv(fd: FormData) {
   const parts = [`${summary.added} compétence(s) ajoutée(s)`, `${summary.already} déjà dans votre profil`];
   if (summary.outside.length) parts.push(`hors taxonomie : ${summary.outside.join(", ")}`);
   ok("/profil", `CV analysé : ${parts.join(" · ")}. Vérifiez les niveaux ci-dessous.`);
+}
+
+/* ---------- Mini-défis (Reel jouable) ---------- */
+type ChallengeStep = { step: "question"; question: ChallengeQuestion } | { step: "result"; outcome: ChallengeOutcome } | { step: "error"; error: string };
+
+async function loadChallenge(id: unknown, studentId: string) {
+  if (!z.uuid().safeParse(id).success) throw new Error("Défi introuvable.");
+  const db = createServiceClient();
+  const [{ data: c }, { data: a }] = await Promise.all([
+    db.from("challenges").select("*").eq("id", id).single(),
+    db.from("challenge_attempts").select("*").eq("challenge_id", id).eq("student_id", studentId).maybeSingle(),
+  ]);
+  // Un défi retiré reste jouable jusqu'au bout pour celui qui l'a déjà commencé.
+  // Un défi sans mission (ancienne banque générique) ne peut plus être commencé.
+  if (!c || ((c.status !== "actif" || !c.mission_id) && !a)) throw new Error("Ce défi n'est plus disponible.");
+  return { db, challenge: c as ChallengeRow, attempt: a as AttemptRow | null };
+}
+
+/** Lance le chronomètre côté serveur, puis renvoie la question sans la bonne réponse. */
+export async function startChallenge(id: string): Promise<ChallengeStep> {
+  const s = await getSession();
+  if (!s || s.role !== "etudiant") return { step: "error", error: "Les défis sont réservés aux étudiants connectés." };
+  try {
+    const { db, challenge: c, attempt } = await loadChallenge(id, s.id);
+    if (attempt?.answered_at) return { step: "result", outcome: await buildOutcome(c, attempt, s.id) };
+    let startedAt = attempt?.started_at;
+    if (!startedAt) {
+      // Double clic ou deux onglets : la première tentative reste la seule, son chronomètre aussi.
+      await db.from("challenge_attempts").upsert({ challenge_id: c.id, student_id: s.id }, { onConflict: "challenge_id,student_id", ignoreDuplicates: true });
+      const { data } = await db.from("challenge_attempts").select("started_at").eq("challenge_id", c.id).eq("student_id", s.id).single();
+      if (!data) throw new Error("Impossible de démarrer ce défi.");
+      startedAt = data.started_at as string;
+    }
+    const limit = c.duration_seconds * 1000;
+    const remainingMs = Math.max(0, Math.min(limit, limit - (Date.now() - new Date(startedAt).getTime())));
+    return { step: "question", question: { prompt: c.prompt, content: c.content, options: c.options, remainingMs } };
+  } catch (e) {
+    return { step: "error", error: e instanceof Error ? e.message : "Erreur inattendue" };
+  }
+}
+
+/** Enregistre la réponse (null = temps écoulé), met à jour les scores et renvoie la correction. */
+export async function answerChallenge(id: string, choice: number | null): Promise<ChallengeStep> {
+  const s = await getSession();
+  if (!s || s.role !== "etudiant") return { step: "error", error: "Les défis sont réservés aux étudiants connectés." };
+  try {
+    const { db, challenge: c, attempt } = await loadChallenge(id, s.id);
+    if (!attempt) throw new Error("Commencez le défi avant de répondre.");
+    if (choice !== null && !(Number.isInteger(choice) && choice >= 0 && choice < c.options.length)) throw new Error("Réponse invalide.");
+    let final = attempt;
+    if (!attempt.answered_at) {
+      const now = new Date();
+      const g = gradeAnswer({ choice, correctIndex: c.correct_index, elapsedMs: now.getTime() - new Date(attempt.started_at).getTime(), durationSeconds: c.duration_seconds });
+      // « answered_at is null » : seule la première réponse est enregistrée.
+      const { error } = await db
+        .from("challenge_attempts")
+        .update({ answered_at: now.toISOString(), choice: g.choice, correct: g.correct, points: g.points, response_ms: g.responseMs })
+        .eq("challenge_id", c.id)
+        .eq("student_id", s.id)
+        .is("answered_at", null);
+      if (error) throw new Error(error.message);
+      const { data } = await db.from("challenge_attempts").select("*").eq("challenge_id", c.id).eq("student_id", s.id).single();
+      final = data as AttemptRow;
+    }
+    // Aussi après une réponse déjà enregistrée : rattrape un calcul interrompu.
+    await recomputeScores(s.id);
+    return { step: "result", outcome: await buildOutcome(c, final, s.id) };
+  } catch (e) {
+    return { step: "error", error: e instanceof Error ? e.message : "Erreur inattendue" };
+  }
+}
+
+export async function setRecommandable(fd: FormData) {
+  const s = await requireRole("etudiant");
+  const on = str(fd, "value") === "oui";
+  const { error } = await createServiceClient().from("student_profiles").update({ recommandable: on }).eq("user_id", s.id);
+  if (error) fail("/etudiant/defis", error.message);
+  ok("/etudiant/defis", on ? "Vos résultats peuvent être recommandés aux PME." : "Vous n'apparaissez plus dans les recommandations faites aux PME.");
+}
+
+async function ownOpenMission(id: string, companyId: string) {
+  const m = await loadMission(id);
+  if (m.company_id !== companyId) throw new Error("Cette mission ne vous appartient pas.");
+  if (m.status !== "publiee") throw new Error("Cette mission n'est plus ouverte.");
+  return m;
+}
+
+/** Écrit des défis à partir d'une mission déjà publiée. */
+export async function generateMissionChallenges(fd: FormData) {
+  const s = await requireRole("entreprise");
+  const n = await guard("/entreprise", async () => {
+    const m = await ownOpenMission(str(fd, "missionId", 64), s.id);
+    const created = await createMissionChallenges(m.id);
+    if (!created) throw new Error(`Aucun défi créé : l'IA est indisponible ou la mission a déjà ${MAX_PER_MISSION} défis. Vous pouvez réessayer ou écrire un défi vous-même.`);
+    return created;
+  });
+  revalidatePath("/entreprise");
+  ok("/entreprise", `${n} défi${n > 1 ? "s" : ""} écrit${n > 1 ? "s" : ""} à partir de votre mission. Relisez puis mettez en ligne.`);
+}
+
+/** Défi rédigé par l'entreprise. */
+export async function createChallenge(fd: FormData) {
+  const s = await requireRole("entreprise");
+  await guard("/entreprise", async () => {
+    const m = await ownOpenMission(str(fd, "missionId", 64), s.id);
+    const parsed = manualChallengeSchema.safeParse(Object.fromEntries(["kind", "skill_id", "teaser", "prompt", "options", "correct", "explanation"].map((k) => [k, String(fd.get(k) ?? "")])));
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Défi incomplet.");
+    await addManualChallenge(m, parsed.data);
+  });
+  revalidatePath("/entreprise");
+  ok("/entreprise", "Votre défi est en ligne dans le fil des étudiants.");
+}
+
+/** L'entreprise valide ou retire un défi de sa mission. */
+export async function reviewChallenge(fd: FormData) {
+  const s = await requireRole("entreprise");
+  const publish = str(fd, "decision") === "publier";
+  await guard("/entreprise", async () => {
+    const db = createServiceClient();
+    const { data: c } = await db.from("challenges").select("id, mission_id").eq("id", str(fd, "challengeId", 64)).single();
+    if (!c?.mission_id) throw new Error("Défi introuvable.");
+    const m = await loadMission(c.mission_id);
+    if (m.company_id !== s.id) throw new Error("Cette mission ne vous appartient pas.");
+    const { error } = await db.from("challenges").update({ status: publish ? "actif" : "retire" }).eq("id", c.id);
+    if (error) throw new Error(error.message);
+  });
+  revalidatePath("/entreprise");
+  ok("/entreprise", publish ? "Défi mis en ligne dans le fil des étudiants." : "Défi retiré.");
+}
+
+export async function inviteTalent(fd: FormData) {
+  const s = await requireRole("entreprise");
+  await guard("/entreprise", async () => {
+    const db = createServiceClient();
+    const studentId = str(fd, "studentId", 64);
+    const m = await loadMission(str(fd, "missionId", 64));
+    if (m.company_id !== s.id) throw new Error("Cette mission ne vous appartient pas.");
+    if (m.status !== "publiee") throw new Error("Cette mission n'accepte plus de candidatures.");
+    // On n'invite que les profils recommandés : pas de message à n'importe quel étudiant.
+    const { data: ms } = await db.from("mission_skills").select("skill_id, importance").eq("mission_id", m.id);
+    const talent = (await findTalents({ ...m, mission_skills: ms ?? [] })).find((t) => t.id === studentId);
+    if (!talent) throw new Error("Ce profil n'est plus recommandé pour cette mission.");
+    if (talent.applied) throw new Error("Cet étudiant a déjà postulé.");
+    const { error } = await db.from("mission_invitations").insert({ mission_id: m.id, student_id: studentId });
+    if (error) throw new Error(error.code === "23505" ? "Cet étudiant est déjà invité." : error.message);
+    await notify(studentId, `Vos résultats aux défis ont retenu l'attention : vous êtes invité·e à postuler à « ${m.title} »`, `/missions/${m.id}`);
+  });
+  revalidatePath("/entreprise");
+  ok("/entreprise", "Invitation envoyée.");
 }

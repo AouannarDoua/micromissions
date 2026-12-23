@@ -48,6 +48,7 @@ supabase/
 - **Import du CV** : l'étudiant dépose son PDF, Gemini en extrait la filière, l'établissement, une présentation et les compétences de la taxonomie avec un niveau. Les champs déjà remplis ne sont jamais écrasés. Le CV est stocké dans un bucket privé.
 - **Reels de missions** : à chaque publication, Gemini écrit le script d'un Reel de 15 secondes (accroche, 2 ou 3 points clés, appel à postuler, voix off). L'étudiant fait défiler les missions en plein écran vertical, classées par pertinence, avec la voix du navigateur (Web Speech API, gratuite), et peut postuler sans quitter le Reel. Sans IA, un script de secours est construit à partir de la fiche.
 
+<<<<<<< HEAD
 ## Nouveautés v1.2
 
 - **Voix Gemini** : à la publication d'une mission, la scène animée est doublée par Gemini TTS (modèle `GEMINI_TTS_MODEL`, par défaut `gemini-2.5-flash-preview-tts`), avec une voix différente par personnage. L'audio est généré après la réponse (`after()`), stocké dans le bucket public `scene-audio` (`<mission>/<plan>.wav`) et son URL est enregistrée dans chaque plan. Si un fichier manque (pas de clé, quota, bucket absent), le lecteur reprend la voix du navigateur.
@@ -57,6 +58,19 @@ supabase/
 ## Installation
 
 1. **Supabase.** Créez un projet gratuit sur [supabase.com](https://supabase.com). Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_schema.sql`, `supabase/seed.sql`, puis les migrations suivantes de `supabase/migrations/` dans l'ordre (`0002` à `0005`). `0005_scene_audio_bucket.sql` crée le bucket `scene-audio` (lecture publique, écriture réservée à la clé service). Vous pouvez aussi le créer à la main dans Storage : bucket public nommé `scene-audio`, type MIME `audio/wav`, 5 Mo maximum.
+=======
+## Nouveautés v1.4 : Reel jouable et matching par compétences démontrées
+
+- **Mini-défis** (`/etudiant/defis`) : un fil vertical de défis de 20 à 30 secondes, tous tirés de missions ouvertes (vote, quiz, bug, graphique) en Design, Développement, Marketing, Data et Rédaction. Après la réponse : correction, statistiques des autres participants, puis mission réelle associée (description, entreprise, rémunération, durée) et candidature.
+- **Chronomètre et correction côté serveur** : une seule tentative par défi ; la bonne réponse n'est jamais envoyée avant la réponse de l'étudiant.
+- **Score démontré**, par domaine et par compétence (`src/lib/challenges.ts`) : 80 points pour la bonne réponse et jusqu'à 20 pour la rapidité, pondérés par la difficulté (1 / 1,5 / 2) et ramenés vers 40 quand il y a peu de réponses.
+- **Talents recommandés** (`/entreprise`, `src/lib/talents.ts`) : 60 défis sur les compétences de la mission + 15 score du domaine + 5 compétences déclarées + 10 réputation + 10 disponibilité. Il faut au moins 3 défis joués et un score de 50 dans le domaine. L'entreprise peut inviter un profil à postuler ; l'étudiant peut refuser d'être recommandé.
+- **Origine des défis** : à la publication (ou à la demande pour une mission existante), Gemini en écrit jusqu'à 3 à partir de la fiche ; l'entreprise les relit avant leur mise en ligne. Elle peut aussi écrire les siens. Un défi quitte le fil quand sa mission n'est plus ouverte.
+
+## Installation
+
+1. **Supabase.** Créez un projet gratuit sur [supabase.com](https://supabase.com). Dans **SQL Editor**, exécutez dans l'ordre `supabase/migrations/0001_schema.sql`, `supabase/seed.sql`, puis les migrations `0002` à `0005` de `supabase/migrations/`.
+>>>>>>> e89303474f8556b136f1b70cd824a96148e9f5b9
 2. **Auth.** Dans Supabase → Authentication → URL Configuration, mettez `http://localhost:3000` comme Site URL et ajoutez `http://localhost:3000/auth/callback` aux Redirect URLs. Ajoutez aussi l'URL Vercel après le déploiement.
 3. **Clés.** Copiez `.env.example` en `.env.local` et remplissez :
    - les 3 clés Supabase ;
@@ -91,7 +105,11 @@ supabase/
 ## Tests
 
 ```bash
+<<<<<<< HEAD
 npm test        # recommandation, machine à états, anonymisation, prix, voix (TTS), scènes talents
+=======
+npm test        # recommandation, défis, matching des talents, scènes, maquettes
+>>>>>>> e89303474f8556b136f1b70cd824a96148e9f5b9
 npm run build   # vérification TypeScript et compilation
 ```
 

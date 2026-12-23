@@ -38,6 +38,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
       <section className="hero">
         <span className="eyebrow">Console d&apos;administration</span>
         <h1>Gardez une vue claire sur le pilote.</h1>
+        <Link className="btn teal" href="/admin/xai">
+  Dashboard ML & XAI
+</Link>
         <p>Vérifiez les entreprises, suivez les missions et arbitrez les situations qui demandent une intervention.</p>
       </section>
       <Flash params={p} />

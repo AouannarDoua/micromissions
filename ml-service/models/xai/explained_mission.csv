@@ -1,0 +1,2 @@
+mission_type,mission_level,duration_days,default_days,deliverables_count,skill_coverage,availability_days,previous_missions,active_missions,level_gap,previous_late_rate
+redaction_web,debutant,3,4,7,0.66,21,3,3,0,0.0

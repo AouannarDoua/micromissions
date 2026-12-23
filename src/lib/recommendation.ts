@@ -13,7 +13,7 @@ export interface MissionForMatch {
 }
 
 export interface MatchPart {
-  key: "competences" | "affinite" | "niveau" | "reputation" | "disponibilite";
+  key: "competences" | "affinite" | "niveau" | "reputation" | "disponibilite" | "performance" | "domaine";
   label: string;
   points: number;
   max: number;
