@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { FormActivity } from "@/components/Activity";
+import Link from "@/components/Activity";
 import { useRef, useState } from "react";
 import { signIn, signUp } from "@/app/actions";
 import { Flash, type SearchParams } from "@/components/ui";
@@ -45,7 +46,7 @@ export function AuthTicket({ initialSignup=false, params }: Props) {
                 <input id="password" name="password" type="password" required autoComplete="current-password" />
               </div>
               <button className="btn" type="submit">Se connecter</button>
-            </form>
+            <FormActivity /></form>
             <p className="small muted">
               Pas encore de compte ? <button type="button" className="flip-link" onClick={()=>flip(true)}>Créer un compte</button>
             </p>
@@ -90,7 +91,7 @@ export function AuthTicket({ initialSignup=false, params }: Props) {
                 suppression à tout moment.
               </label>
               <button className="btn" type="submit">Créer mon compte</button>
-            </form>
+            <FormActivity /></form>
             <p className="small muted">
               Déjà inscrit ? <button type="button" className="flip-link" onClick={()=>flip(false)}>Se connecter</button>
             </p>

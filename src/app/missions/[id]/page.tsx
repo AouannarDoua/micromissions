@@ -1,3 +1,4 @@
+import { FormActivity } from "@/components/Activity";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 import { notFound } from "next/navigation";
@@ -69,7 +70,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
             <label htmlFor="message">Votre message à {m.company_profiles?.name || "l'entreprise"}</label>
             <textarea id="message" name="message" required minLength={10} defaultValue="Bonjour, votre mission correspond à mes compétences. Je peux livrer dans les délais indiqués." />
             <div><button className="btn sm">Envoyer ma candidature</button></div>
-          </form>
+          <FormActivity /></form>
         ))}
         {party && m.deliveries.length > 0 && (
           <div>
@@ -91,10 +92,11 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
       )}
       <div className="panel">
         <h2>Reel de la mission</h2>
-        <p className="small muted">Scène animée écrite par Gemini à la publication (personnages, décor, dialogue), lue par la voix du navigateur. Mode « Texte » pour le reel classique. Les étudiants la voient dans leur espace Reels.</p>
-        <ReelPreview
+        <p className="small muted">La mission est disponible en version visuelle et en version texte avec narration.</p>
+        <ReelPreview editable={s.role === "entreprise" && m.company_id === s.id}
           data={{
             missionId: m.id,
+            cover: coverSpec(m),
             title: m.title,
             company: m.company_profiles?.name || "Une PME",
             city: "",
@@ -128,7 +130,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
               <label htmlFor="body">Votre message</label>
               <textarea id="body" name="body" required maxLength={2000} />
               <div><button className="btn sm">Envoyer</button></div>
-            </form>
+            <FormActivity /></form>
             <p className="small muted">Messagerie simple, sans temps réel : rechargez la page pour voir les nouveaux messages. Un e-mail prévient l&apos;autre partie.</p>
           </>
         )}

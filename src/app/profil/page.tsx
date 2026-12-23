@@ -1,3 +1,4 @@
+import { FormActivity } from "@/components/Activity";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { importCv, saveCompanyProfile, saveStudentProfile } from "@/app/actions";
@@ -31,7 +32,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
             <textarea id="description" name="description" defaultValue={c?.description ?? ""} />
           </div>
           <div><button className="btn" type="submit">Enregistrer</button></div>
-        </form>
+        <FormActivity /></form>
       </section>
     );
   }
@@ -62,7 +63,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
           <button className="btn sm" type="submit">Analyser mon CV</button>
         </div>
         <p className="small muted">PDF, 5 Mo maximum. Le CV est stocké en privé et envoyé à Gemini pour l&apos;analyse ; évitez d&apos;y laisser des informations sensibles.</p>
-      </form>
+      <FormActivity /></form>
       <form action={saveStudentProfile} className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="full_name" label="Nom affiché" value={profile?.full_name} />
@@ -99,7 +100,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
           ))}
         </div>
         <div><button className="btn" type="submit">Enregistrer mon profil</button></div>
-      </form>
+      <FormActivity /></form>
     </section>
   );
 }

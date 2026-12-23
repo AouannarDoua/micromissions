@@ -1,4 +1,5 @@
 "use client";
+import { useActivity } from "@/components/Activity";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 
@@ -84,6 +85,7 @@ export function BriefAssistant({ owner, skills, grid, commission, supportsCover 
   const [pending, start] = useTransition();
   const skillName = (id: string) => skills.find((s) => s.id === id)?.name ?? id;
   const busy = loading || correcting || pending;
+  useActivity(busy);
   const draftKey="mm-company-draft-"+owner;
   const [saved,setSaved]=useState(false);
   const [notice,setNotice]=useState("");

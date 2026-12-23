@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckState, missionPath, swipeDirection } from "./swipe";
+import { deckState, reelState, missionPath, swipeDirection } from "./swipe";
 
 describe("mission gestures", () => {
   it("dismisses a left swipe", () => expect(swipeDirection(-105, 12)).toBe("skip"));
@@ -28,4 +28,19 @@ describe("single mission deck",()=>{
     expect(deckState(cards,{a:"like",b:"skip"})).toEqual({current:null,count:0,saved:[0,2]});
     expect(deckState(cards,{a:"like",b:"skip",c:"reset"}).current).toBe(2);
   });
+});
+
+it("replays all four saved reels in order without changing votes", () => {
+  const cards = ["a","b","c","d"].map(id=>({id, initial:"like"}));
+  const deck = deckState(cards,{});
+  expect([0,1,2,3,4].map(i=>reelState(deck,i).index)).toEqual([0,1,2,3,0]);
+  expect(deck.saved).toEqual([0,1,2,3]);
+  expect(reelState(deckState(cards,{a:"reset"}),3).replay).toBe(false);
+  expect(reelState(deckState(cards,{a:"skip",b:"skip",c:"skip",d:"skip"}),0).index).toBeNull();
+});
+
+it("keeps saved top matches in score order until advanced in this visit",()=>{
+  const ranked=[{id:"best",initial:"like"},{id:"second"},{id:"third",initial:"skip"}];
+  expect(deckState(ranked,{},new Set())).toEqual({current:0,count:2,saved:[0]});
+  expect(deckState(ranked,{},new Set(["best"]))).toEqual({current:1,count:1,saved:[0]});
 });

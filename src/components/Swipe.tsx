@@ -1,10 +1,11 @@
 "use client";
 
-import { Children, useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { useActivity } from "@/components/Activity";
+import { Children, useTransition, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "@/components/Activity";
 import { useRouter } from "next/navigation";
 import { recordFeedback } from "@/app/feedback";
-import { deckState, missionPath, swipeDirection } from "@/lib/swipe";
+import { deckState, reelState, missionPath, swipeDirection } from "@/lib/swipe";
 
 type Card = { id: string; title: string; initial?: string };
 type Vote = "like" | "skip" | "reset";
@@ -13,6 +14,8 @@ export function SwipeFeed({ student, cards, children }: {
   student: string; cards: Card[]; children: ReactNode;
 }) {
   const router = useRouter();
+  const [opening, navigateToMission] = useTransition();
+  useActivity(opening);
   const [local, setLocal] = useState<Record<string, Vote>>({});
   const [last, setLast] = useState<Card | null>(null);
   const [offline, setOffline] = useState(false);
@@ -29,22 +32,33 @@ export function SwipeFeed({ student, cards, children }: {
     try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { setOffline(true); }
     if (action === "skip") setLast({...card, initial:local[id] ?? card.initial});
     else if (last?.id === id) setLast(null);
-    if (navigate && action === "like") router.push(missionPath(id));
+    if (navigate && action === "like") navigateToMission(() => router.push(missionPath(id)));
     void recordFeedback(id, action).then(saved => {
       if (!saved) setOffline(true);
     }).catch(() => setOffline(true));
   }
 
   const content = Children.toArray(children);
-  const {current,count,saved}=deckState(cards,local);
+  const [cursor, setCursor] = useState(0);
+  const [advanced,setAdvanced]=useState<Set<string>>(()=>new Set());
+  const deck = deckState(cards, local, advanced);
+  const { count, saved } = deck;
+  const { replay, position, index: current } = reelState(deck, cursor);
+  const isSaved = current !== null && saved.includes(current);
   const active=current===null ? null : cards[current];
   return <div className="grid min-w-0 gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2 small">
-      <span role="status">{count} mission{count===1?"":"s"} à découvrir</span>
+      <span role="status">{replay ? `Reels enregistrés · ${position + 1} / ${saved.length}` : `${count} mission${count === 1 ? "" : "s"} à découvrir`}</span>
       {last && <button type="button" className="link" onClick={()=>decide(last,"reset",false)}>↶ Annuler le dernier passage</button>}
     </div>
     {active && current!==null ? (
-      <Swipe key={active.id} id={active.id} choose={action=>decide(active,action)}>
+      <Swipe key={active.id + ":" + cursor} id={active.id} replay={isSaved} single={replay && saved.length === 1} choose={action=>{
+        if (!replay && (action==="like" || isSaved)) setAdvanced(prev=>new Set(prev).add(active.id));
+        if (!isSaved) return decide(active, action);
+        if (!replay && action==="skip") return;
+        if (action === "skip") setCursor(n => n + 1);
+        else navigateToMission(() => router.push(missionPath(active.id)));
+      }}>
         {content[current]}
       </Swipe>
     ) : <p className="small muted" role="status">Vous avez parcouru toutes les missions de cette sélection.</p>}
@@ -59,9 +73,11 @@ export function SwipeFeed({ student, cards, children }: {
   </div>;
 }
 
-function Swipe({id,children,choose}:{
+export function Swipe({id,children,choose,replay,single}:{
+  replay:boolean; single:boolean;
   id:string; children:ReactNode; choose:(action:"like"|"skip")=>void;
 }) {
+  const left = replay ? (single ? "Rejouer" : "Suivant") : "Passer";
   const ref=useRef<HTMLDivElement>(null);
   const start=useRef<{pointer:number;x:number;y:number}|null>(null);
   const [drag,setDrag]=useState(0);
@@ -81,7 +97,7 @@ function Swipe({id,children,choose}:{
   return <div className="mission-deck min-w-0 overflow-clip">
     <div ref={ref} className="relative" style={{touchAction:"pan-y pinch-zoom",userSelect:"none"}}
       onPointerDown={e=>{
-        if(!e.isPrimary || e.button!==0 || (e.target as Element).closest("button,input,textarea,a,summary,form,select,[contenteditable]")) return;
+        if(!e.isPrimary || e.button!==0 || (e.target as Element).closest("video,button,input,textarea,a,summary,form,select,[contenteditable]")) return;
         start.current={pointer:e.pointerId,x:e.clientX,y:e.clientY};
         e.currentTarget.setPointerCapture?.(e.pointerId);
       }}
@@ -102,15 +118,15 @@ function Swipe({id,children,choose}:{
       }}>
       {Math.abs(drag)>16 && <span aria-hidden className="absolute inset-y-0 flex items-center px-2 font-semibold"
         style={{[drag>0?"left":"right"]:0,color:drag>0?"var(--good)":"var(--ink)"}}>
-        {drag>0?"Ouvrir →":"← Passer"}
+        {drag>0?"Ouvrir →":"← " + left}
       </span>}
       <div className="relative motion-safe:transition-transform" style={{
         transform:"translateX("+drag+"px)",transitionDuration:drag?"0ms":"150ms"
       }}>{children}</div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <button type="button" className="btn ghost sm" onClick={()=>choose("skip")}>← Passer</button>
-      <button type="button" className="btn sm" onClick={()=>choose("like")}>Enregistrer et ouvrir →</button>
+      <button type="button" className="btn ghost sm" onClick={()=>choose("skip")}>← {left}</button>
+      <button type="button" className="btn sm" onClick={()=>choose("like")}>{replay ? "Ouvrir" : "Enregistrer et ouvrir"} →</button>
     </div>
   </div>;
 }

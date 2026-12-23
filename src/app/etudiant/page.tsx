@@ -1,9 +1,10 @@
+import { FormActivity } from "@/components/Activity";
 import { readTerms } from "@/lib/mission-terms";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 import { semanticScores, shadowRanks } from "@/lib/ranking-service";
-import { SwipeFeed } from "@/components/Swipe";
-import Link from "next/link";
+import { missionPath } from "@/lib/swipe";
+import Link from "@/components/Activity";
 import { relevance, skillBoosts } from "@/lib/hybrid";
 import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
@@ -13,7 +14,7 @@ import { cosine, parseVector, topBoosts } from "@/lib/recommendation";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { LEVEL_LABEL, levelOf, mad, type Level, type Mission } from "@/lib/types";
-import { deliverMission, openDispute, reviewMission } from "@/app/actions";
+import { applyToMission, deliverMission, openDispute, reviewMission } from "@/app/actions";
 import { Empty, Flash, Hidden, Pill, SkillChip } from "@/components/ui";
 
 const BADGES: [string, string][] = [
@@ -28,7 +29,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
   const s = await requireRole("etudiant");
   const p = await searchParams;
   const supabase = await createClient();
-  const [{ data: sp }, { data: me }, { data: mySkills }, { data: badges }, { data: skills }, { data: open }, { data: apps }] = await Promise.all([
+  const [{ data: sp }, { data: me }, { data: mySkills }, { data: badges }, { data: skills }, { data: open }, { data: apps }, context] = await Promise.all([
     supabase.from("student_profiles").select("*").eq("user_id", s.id).single(),
     supabase.from("profiles").select("full_name, city").eq("id", s.id).single(),
     supabase.from("student_skills").select("skill_id, level").eq("student_id", s.id),
@@ -36,9 +37,8 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     supabase.from("skills").select("id, name"),
     supabase.from("missions").select("*, mission_skills(skill_id, importance), company_profiles(name, verified, profiles(city))").eq("status", "publiee").order("created_at", { ascending: false }).limit(200),
     supabase.from("applications").select("id, status, mission_id, missions(*, deliveries(link), reviews(author_id, rating), company_profiles(name))").eq("student_id", s.id).order("created_at", { ascending: false }),
+    matchContext(supabase, [s.id], s.id),
   ]);
-
-  const context = await matchContext(supabase, [s.id], s.id);
   const skillName = new Map((skills ?? []).map((k) => [k.id, k.name]));
   const skillMap: Record<string, Level> = Object.fromEntries((mySkills ?? []).map((x) => [x.skill_id, x.level as Level]));
   const student = { ...context(s.id), score: sp?.score ?? 0, availability_days: sp?.availability_days ?? null, skills: skillMap };
@@ -47,7 +47,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
   const q = (p.q ?? "").toLowerCase();
 
   const semantic=await semanticScores(Object.keys(student.skills).map(k=>skillName.get(k)??k),
-    ((open??[]) as unknown as Mission[]).filter(m=>!applied.has(m.id)&&student.decisions[m.id]!=="skip"));
+    ((open??[]) as unknown as Mission[]).filter(m=>!applied.has(m.id)));
   const sv = parseVector(sp?.embedding);
   const scored = ((open ?? []) as unknown as (Feed & { embedding: unknown })[])
     .filter((m) => !applied.has(m.id))
@@ -64,7 +64,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     .filter(({ m }) => !p.ville || readTerms(m.description,m.company_profiles?.profiles?.city).city === p.ville)
     .filter(({ m }) => !q || `${m.title} ${(m.mission_skills ?? []).map((k) => skillName.get(k.skill_id)).join(" ")}`.toLowerCase().includes(q))
     .sort((a, b) => b.r.score - a.r.score);
-  const visible=feed.filter(({m})=>student.decisions[m.id]!=="skip");
+  const visible=feed;
   const shadow=await shadowRanks(visible.map(item=>item.r));
   const cities = [...new Set(((open ?? []) as unknown as Feed[]).map((m) => readTerms(m.description,m.company_profiles?.profiles?.city).city).filter(Boolean))] as string[];
   const lvl = levelOf(student.score);
@@ -129,7 +129,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
           <section className="panel">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2>Missions pour vous</h2>
-              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts · À gauche pour passer, à droite pour enregistrer et ouvrir la mission.</span>
+              <span className="small muted">Classées par pertinence · compétences, défis, projets et intérêts.</span>
             </div>
             <details open={!!(p.q || p.ville || p.budget)}>
               <summary>Rechercher et filtrer</summary>
@@ -143,7 +143,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                 {[1000, 2000, 3000, 4000, 6000].map((b) => <option key={b} value={b}>Budget jusqu&apos;à {mad(b)}</option>)}
               </select>
               <button className="btn ghost sm">Filtrer</button>
-              </form>
+              <FormActivity /></form>
             </details>
             {shadow.length>0 && <details>
               <summary>Comparaison expérimentale · modèle entraîné sur données simulées</summary>
@@ -153,7 +153,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
             {feed.length === 0 ? (
               <Empty title="Aucune mission à proposer">Élargissez les filtres ou complétez vos compétences.</Empty>
             ) : (
-              <SwipeFeed key={s.id} student={s.id} cards={feed.map(({m})=>({id:m.id,title:m.title,initial:student.decisions[m.id]}))}>
+              <div className="mission-posts grid min-w-0 gap-5">
                 {feed.map(({ m, r, boosts }) => (
                   <article key={m.id} id={`f-${m.id}`} className="mcard">
                 <MissionCover spec={coverSpec(m)} />
@@ -181,9 +181,20 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                     <div className="flex flex-wrap gap-2">
                       {(m.mission_skills ?? []).map((k) => <SkillChip key={k.skill_id} name={skillName.get(k.skill_id) ?? k.skill_id} miss={!skillMap[k.skill_id]} />)}
                     </div>
+                    <Link className="link" href={missionPath(m.id)}>Voir la mission</Link>
+                    <details>
+                      <summary>Postuler</summary>
+                      <form action={applyToMission} className="mt-2 grid gap-2">
+                        <Hidden name="missionId" value={m.id} /><Hidden name="back" value="/etudiant" />
+                        <label htmlFor={`msg-${m.id}`}>Votre message à {m.company_profiles?.name}</label>
+                        <textarea id={`msg-${m.id}`} name="message" required minLength={10} defaultValue="Bonjour, votre mission correspond à mes compétences. Je peux livrer dans les délais indiqués." />
+                        <div><button className="btn sm">Envoyer ma candidature</button></div>
+                        <FormActivity />
+                      </form>
+                    </details>
                   </article>
                 ))}
-              </SwipeFeed>
+              </div>
             )}
           </section>
 
@@ -219,12 +230,12 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
   Assistant de réussite
 </Link>
                           </div>
-                        </form>
+                        <FormActivity /></form>
                       )}
                       {mine && m.status === "livree" && (
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="small muted">Livraison envoyée : l&apos;entreprise doit valider ou demander une révision.</p>
-                          <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value="/etudiant" /><button className="btn danger sm">Signaler un problème</button></form>
+                          <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value="/etudiant" /><button className="btn danger sm">Signaler un problème</button><FormActivity /></form>
                         </div>
                       )}
                       {mine && m.status === "en_litige" && <p className="small muted">Litige en cours d&apos;arbitrage par l&apos;administrateur.</p>}
@@ -238,7 +249,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                               <Hidden name="missionId" value={m.id} /><Hidden name="back" value="/etudiant" />
                               <span className="small">Évaluez l&apos;entreprise :</span>
                               {[1, 2, 3, 4, 5].map((v) => <button key={v} className="btn ghost sm" name="rating" value={v} aria-label={`${v} étoile${v > 1 ? "s" : ""}`}>{v}★</button>)}
-                            </form>
+                            <FormActivity /></form>
                           )}
                         </div>
                       )}

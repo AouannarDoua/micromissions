@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
@@ -9,7 +10,8 @@ export interface Session {
   full_name: string;
 }
 
-export async function getSession(): Promise<Session | null> {
+// Deduplicate layout and page reads within one React server request.
+export const getSession = cache(async function getSession(): Promise<Session | null> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
@@ -19,7 +21,7 @@ export async function getSession(): Promise<Session | null> {
     return null;
   }
   return { id: data.user.id, email: profile.email, role: profile.role as Role, full_name: profile.full_name };
-}
+});
 
 /** Exige un utilisateur connecté avec l'un des rôles donnés, sinon redirige. */
 export async function requireRole(...roles: Role[]): Promise<Session> {

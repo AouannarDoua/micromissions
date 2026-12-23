@@ -1,8 +1,9 @@
+import { FormActivity } from "@/components/Activity";
 import { readTerms } from "@/lib/mission-terms";
 import { MissionCover } from "@/components/MissionCover";
 import { coverSpec } from "@/lib/cover";
 import { shadowRanks } from "@/lib/ranking-service";
-import Link from "next/link";
+import Link from "@/components/Activity";
 import { relevance } from "@/lib/hybrid";
 import { matchContext } from "@/lib/match-context";
 import { requireRole } from "@/lib/auth";
@@ -95,6 +96,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
                 <MissionCover spec={coverSpec(m)} />
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3><Link href={`/missions/${m.id}`}>{m.title}</Link></h3>
+                  <Link className="link small" href={`/missions/${m.id}#reel-editor`}>Mon Reel</Link>
                   <Pill status={m.status} />
                 </div>
                 <div className="small muted flex flex-wrap gap-x-4">
@@ -165,8 +167,8 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="match">{a.live.excluded ? "—" : a.live.score}<small>pertinence</small></span>
-                    <form action={acceptApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Accepter</button></form>
-                    <form action={rejectApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn ghost sm">Refuser</button></form>
+                    <form action={acceptApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Accepter</button><FormActivity /></form>
+                    <form action={rejectApplication}><Hidden name="applicationId" value={a.id} /><Hidden name="back" value={path} /><button className="btn ghost sm">Refuser</button><FormActivity /></form>
                   </div>
                 </div>
               );
@@ -177,7 +179,7 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
         )}
         <RecommendedTalents missionId={m.id} talents={talents} skillName={skillName} />
         <MissionChallenges missionId={m.id} challenges={challenges} skills={(m.mission_skills ?? []).map((k) => ({ id: k.skill_id, name: skillName.get(k.skill_id) ?? k.skill_id }))} />
-        <form action={closeMission}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Clôturer la mission</button></form>
+        <form action={closeMission}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Clôturer la mission</button><FormActivity /></form>
       </div>
     );
   }
@@ -189,7 +191,7 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
         <Link className="btn teal sm" href={`/missions/${m.id}/xai`}>
   Analyser le risque de retard
 </Link>
-        <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button></form>
+        <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button><FormActivity /></form>
       </div>
     );
   }
@@ -199,12 +201,12 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
       <div className="grid gap-2">
         {last && <p className="small">Livraison : <a className="link mono" href={last.link} target="_blank" rel="noreferrer">{last.link}</a></p>}
         <div className="flex flex-wrap gap-2">
-          <form action={validateDelivery}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Valider la livraison</button></form>
+          <form action={validateDelivery}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn teal sm">Valider la livraison</button><FormActivity /></form>
           <form action={requestRevision}>
             <Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} />
             <button className="btn ghost sm" disabled={m.revisions >= readTerms(m.description).revision}>{m.revisions >= readTerms(m.description).revision ? "Aucune révision disponible" : "Demander une révision (1 incluse)"}</button>
-          </form>
-          <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button></form>
+          <FormActivity /></form>
+          <form action={openDispute}><Hidden name="missionId" value={m.id} /><Hidden name="back" value={path} /><button className="btn danger sm">Signaler un problème</button><FormActivity /></form>
         </div>
       </div>
     );
@@ -220,7 +222,7 @@ async function MissionActions({ context, m, me, skillsByStudent, skillName, tale
         {[1, 2, 3, 4, 5].map((v) => (
           <button key={v} className="btn ghost sm" name="rating" value={v} aria-label={`${v} étoile${v > 1 ? "s" : ""}`}>{v}★</button>
         ))}
-      </form>
+      <FormActivity /></form>
     );
   }
   if (m.status === "en_litige") return <p className="small">Litige ouvert : l&apos;administrateur va arbitrer.</p>;

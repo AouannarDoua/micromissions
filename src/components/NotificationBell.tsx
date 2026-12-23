@@ -1,3 +1,4 @@
+import { FormActivity } from "@/components/Activity";
 import { createClient } from "@/lib/supabase/server";
 import { markAllNotificationsRead, openNotification } from "@/app/actions";
 
@@ -25,7 +26,7 @@ export async function NotificationBell({ userId }: { userId: string }) {
           {unread > 0 && (
             <form action={markAllNotificationsRead}>
               <button className="small link" type="submit">Tout marquer comme lu</button>
-            </form>
+            <FormActivity /></form>
           )}
         </div>
         {items?.length ? (
@@ -40,7 +41,7 @@ export async function NotificationBell({ userId }: { userId: string }) {
                       {new Date(n.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
                     </span>
                   </button>
-                </form>
+                <FormActivity /></form>
               </li>
             ))}
           </ul>

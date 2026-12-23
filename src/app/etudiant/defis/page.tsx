@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { FormActivity } from "@/components/Activity";
+import Link from "@/components/Activity";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DOMAINS, DOMAIN_LABEL, type Domain } from "@/lib/challenges";
@@ -41,7 +42,7 @@ export default async function ChallengesPage({ searchParams }: { searchParams: P
           <form action={setRecommandable}>
             <Hidden name="value" value={visible ? "non" : "oui"} />
             <button className="btn ghost sm">{visible ? "Ne plus être recommandé·e" : "Autoriser les recommandations"}</button>
-          </form>
+          <FormActivity /></form>
         </div>
       </ChallengeFeed>
       {items.length === 0 && (

@@ -212,8 +212,8 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
       // generateScene ne transmet aucun montant au modèle : le prix affiché vient de la grille.
       const [reel, scene] = await Promise.all([generateReel(source), generateScene(source)]);
       const sdb = createServiceClient();
-      await sdb.from("missions").update({ reel }).eq("id", missionId);
-      const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId);
+      await sdb.from("missions").update({ reel }).eq("id", missionId).is("reel", null);
+      const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId).is("scene", null);
       if (sceneError) console.error("Scène non enregistrée (migration 0004 appliquée ?) : la scène de secours sera affichée", sceneError.message);
       await refreshMissionEmbedding(missionId);
     } catch (e) {

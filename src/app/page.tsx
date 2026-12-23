@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Activity";
 import { redirect } from "next/navigation";
 import { getSession, homeFor } from "@/lib/auth";
 
