@@ -362,8 +362,8 @@ header.sticky { box-shadow: 0 3px 24px #4338ca08; }
 body:has(.login-stage) > header { display:none; }
 main.wrap:has(.login-stage) { padding:0; margin:0; max-width:none; }
 .login-stage { min-height:100dvh; isolation:isolate; position:relative; overflow:hidden; display:grid; place-items:center; padding:28px 16px; }
-.login-stage::before { content:""; position:absolute; inset:-16px; background:center / cover url('/atlas-dawn.svg'); filter:blur(5px); z-index:-2; }
-.login-stage::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(145deg,#f2edff40,#5371c515); }
+.login-stage::before { content:""; position:fixed; inset:-16px; background:center / cover url('/atlas-dawn.svg'); filter:blur(5px); z-index:-2; }
+.login-stage::after { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(145deg,#f2edff40,#5371c515); }
 .login-ticket { width:min(432px,100%); padding:clamp(24px,4vw,42px); position:relative; }
 .login-brand { font-family:var(--display); font-size:1.45rem; font-weight:800; letter-spacing:-.05em; }
 .login-brand span { color:var(--accent); }
@@ -373,7 +373,7 @@ main.wrap:has(.login-stage) { padding:0; margin:0; max-width:none; }
 .login-ticket .btn { min-height:49px; border-radius:14px; background:linear-gradient(110deg,#4737c7,#7350dc); }
 .login-ticket > p:last-child { text-align:center; }
 @media(prefers-reduced-motion:no-preference){
-  .login-ticket { animation:ticket-arrive .6s ease-out both; }
+  .ticket-camera { animation:ticket-arrive .6s ease-out both; }
   .welcome-example { animation:gentle-float 6s ease-in-out infinite; }
   @keyframes ticket-arrive { from {opacity:0; transform:translateY(18px)} to {opacity:1;transform:none} }
   @keyframes gentle-float { 50% { transform:translateY(-7px) } }
@@ -389,3 +389,20 @@ main.wrap:has(.login-stage) { padding:0; margin:0; max-width:none; }
 .mission-editor label :is(input:not([type=checkbox]),select,textarea) { margin-top:6px; font-weight:400; }
 .mission-editor .skill button { cursor:pointer; font-weight:600; }
 .mission-editor .skill .link { font-size:.72rem; text-decoration:underline; }
+
+.ticket-camera { width:min(432px,100%); perspective:1400px; }
+.ticket-rotor { position:relative; transform-style:preserve-3d; transition:transform 650ms cubic-bezier(.23,.72,.25,1); }
+.ticket-rotor[data-signup=true] { transform:rotateY(180deg); }
+.ticket-rotor .login-ticket { width:100%; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+.ticket-front { transform:rotateY(0deg); }
+.ticket-back { transform:rotateY(180deg); padding-block:26px; }
+.ticket-rotor .login-ticket[inert] { position:absolute; inset:50% 0 auto; translate:0 -50%; pointer-events:none; }
+.ticket-rotor h1:focus { outline:none; }
+.ticket-back h1 { margin:12px 0; font-size:1.75rem; }
+.ticket-back form { gap:10px; margin:14px 0; }
+.ticket-back input:not([type=radio],[type=checkbox]) { padding:9px 12px; }
+.ticket-back input:is([type=radio],[type=checkbox]) { accent-color:var(--accent); }
+.role-choice { padding:9px 12px; margin:0; border:1px solid var(--line); border-radius:12px; background:white; cursor:pointer; }
+.role-choice:has(:checked) { background:var(--accent-soft); border-color:var(--accent); color:var(--teal); }
+.flip-link { cursor:pointer; color:var(--teal); text-decoration:underline; text-underline-offset:3px; font-weight:650; }
+@media (prefers-reduced-motion:reduce) { .ticket-rotor { transition:none; } }
