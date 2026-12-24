@@ -1,0 +1,72 @@
+body:has(.phone-reels) { overflow:hidden; overscroll-behavior:none }
+body:has(.phone-reels) > header, main:has(.phone-reels) > :is(nav,p,div:not(:has(.phone-reels))) {display:none}
+.phone-reels {
+  position:fixed;inset:0;z-index:80;height:100dvh;overflow:hidden;background:#161331;color:white;
+  --top:calc(12px + env(safe-area-inset-top));--foot:calc(16px + env(safe-area-inset-bottom));
+}
+.phone-frame,.phone-reels .reel,.phone-reels .reel-stage,.phone-reels .scene,.phone-reels .scene-stage {
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;
+  display:block;min-width:0;background:transparent;color:white;
+}
+.phone-frame {touch-action:pinch-zoom;user-select:none}
+.phone-reels .reel-stage {z-index:auto}
+.phone-reels .reel-stage:after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#100d30bb,transparent 21%,transparent 54%,#110d32c9 75%,#100c28 100%);
+}
+.phone-reels nav,.phone-reels aside {position:absolute;z-index:5;display:flex;align-items:center}
+.phone-reels nav {top:var(--top);left:10px;right:10px;justify-content:space-between;font-weight:700}
+.phone-reels nav a,.phone-reels button {color:white;display:grid;place-items:center;min-width:44px;height:44px;cursor:pointer;text-decoration:none;text-shadow:0 1px 6px #19123390}
+.phone-reels nav a[aria-current] {border-bottom:3px solid white}
+.phone-reels aside {right:12px;bottom:var(--foot);flex-direction:column;gap:9px;font-size:12px;font-weight:700}
+.phone-reels aside button,.phone-reels nav button {border-radius:50%;background:#17132e80;backdrop-filter:blur(12px);border:1px solid #ffffff40}
+.phone-reels button:active {transform:scale(.92)}
+.phone-reels .heart[aria-pressed=true] {color:#ff527b;background:#390d2dc9}
+.phone-reels .reel-top {position:absolute;top:calc(var(--top) + 64px);left:16px;right:16px;z-index:3;align-items:flex-start}
+.phone-reels .eyebrow,.phone-reels .reel-match {background:#201946cb;color:white;border-radius:18px;padding:6px 11px;font-size:13px;line-height:1.35}
+.phone-reels .reel-match small {color:#e6e0ff;display:inline;margin-left:4px}
+.phone-reels .scene-progress {position:absolute;top:calc(var(--top) + 52px);left:16px;right:16px;z-index:3}
+.phone-reels .scene-progress span {background:#ffffff70;height:3px}
+.phone-reels .scene-progress span.done,.phone-reels .scene-progress span.run:after {background:white}
+.phone-reels .scene-cast {bottom:34%;right:42px}
+.phone-reels .scene-char {max-width:185px}
+.phone-reels .scene-shot:has(.mission-cover) .scene-cast {display:none}
+.phone-reels .scene-shot .mission-cover {max-height:none;border-radius:0;background:linear-gradient(#c5bcf9,#e7e4ff 45%,#55499b)}
+.phone-reels .mission-cover svg {height:35%;top:26%;width:100%;mask-image:linear-gradient(transparent,#000 12% 88%,transparent)}
+.phone-reels .scene-subtitle {position:absolute;top:calc(var(--top) + 115px);z-index:2;left:16px;right:22px;background:#171431c9;color:white;backdrop-filter:blur(12px);font-weight:500}
+.phone-reels .scene-subtitle strong {color:#e1d8ff}
+.phone-reels .reel-bottom {position:absolute;bottom:var(--foot);left:18px;right:76px;z-index:3;gap:10px}
+.phone-reels .reel-bottom h3 {font-size:clamp(18px,5vw,24px);color:white;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.phone-reels .reel-meta {color:white;font-size:13px;font-weight:600}
+.phone-reels .reel-why {display:none}
+.phone-reels .reel-skill {background:#ffffff1c;color:white;border-color:#ffffff40}
+.phone-reels .reel-skill:nth-child(n+3) {display:none}
+.phone-open {background:#6852ed;border-radius:14px;padding:12px 14px;color:white;text-align:center;font-weight:700;text-decoration:none}
+.phone-reels .reel-stage video {width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}
+.phone-reels .reel.reel-bd .reel-stage {position:absolute;inset:17% 66px 34% 10px;width:auto;height:auto;padding:5px;min-height:0}
+.phone-reels .bd {height:100%}
+.phone-reels .bd-strip {max-height:none;overflow-y:auto}
+.phone-reels .bd-title,.phone-reels .reel-bd .reel-stage:after {display:none}
+.phone-reels .bd {grid-template-rows:1fr}
+.phone-frame:has(.bd) {touch-action:pan-y pinch-zoom}
+@media(max-height:680px) {
+  .phone-reels .reel-bottom>div,.phone-reels .scene-char figcaption {display:none}
+  .phone-reels aside {gap:3px}
+  .phone-reels .scene-subtitle {font-size:12px;padding:6px 9px;right:74px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .phone-frame {animation:phone-in .23s ease-out}
+  .phone-frame.down {animation-direction:normal;--shift:-16%}
+}
+@keyframes phone-in {from{transform:translateY(var(--shift,16%));opacity:.6}to{transform:none;opacity:1}}
+
+.phone-reels output {position:absolute;z-index:6;left:50%;top:46%;transform:translate(-50%,-50%);background:#181433ed;color:white;border-radius:20px;padding:10px 16px;text-align:center;pointer-events:none;font-weight:600}
+.phone-reels .reel-stage:has(video) ~ .reel-bottom {bottom:calc(var(--foot) + 44px)}
+.phone-reels:has(video) aside {bottom:calc(var(--foot) + 44px)}
+@media(max-height:500px) {
+  .phone-reels aside {flex-direction:row;top:68px;bottom:auto}
+  .phone-reels .reel-top {top:120px}
+  .phone-reels .scene-subtitle {top:168px;left:50%;right:10px}
+  .phone-reels .reel-bottom {width:46%;gap:4px}
+  .phone-reels .reel-bottom h3 {font-size:16px;-webkit-line-clamp:2}
+}

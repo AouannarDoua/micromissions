@@ -1,5 +1,6 @@
 "use client";
 
+import MobileReels from "./MobileReels";
 import { useRouter } from "next/navigation";
 import { missionPath } from "@/lib/swipe";
 import { FormActivity } from "@/components/Activity";
@@ -9,7 +10,7 @@ import Link from "@/components/Activity";
 import { applyToMission } from "@/app/actions";
 import { ModeToggle, ReelPlayer, type ReelCardData, type ReelMode } from "@/components/ReelPlayer";
 
-export function ReelsFeed({ items, student, decisions, all }: { all:boolean; items: ReelCardData[]; student: string; decisions: Record<string, string | undefined> }) {
+export function ReelsFeed({ items, student, decisions, all, page, more }: { page:number; more:boolean; all:boolean; items: ReelCardData[]; student: string; decisions: Record<string, string | undefined> }) {
   const [cursor,setCursor]=useState(0);
   const index=cursor%items.length;
   const router=useRouter();
@@ -17,6 +18,15 @@ export function ReelsFeed({ items, student, decisions, all }: { all:boolean; ite
   const [mode, setMode] = useState<ReelMode>("scene");
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
+  const [mobile,setMobile]=useState(false);
+  useEffect(()=>{
+    const mq=window.matchMedia("(max-width: 767px)");
+    const sync=()=>setMobile(mq.matches);
+    sync();
+    mq.addEventListener("change",sync);
+    return ()=>mq.removeEventListener("change",sync);
+  },[]);
+  if(mobile) return <MobileReels {...{items,student,decisions,all,page,more}}/>;
   function renderItem(it:ReelCardData) {
     return (
             <ReelPlayer key={it.missionId} data={it} active voiceOn={voiceOn} mode={mode}>

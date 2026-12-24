@@ -100,7 +100,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
         {(open?.length??0)>100 && <Link className="link" href={"/etudiant/reels?view=all&page="+(page+1)}>Page suivante</Link>}
       </div>}
       {items.length ? (
-        <ReelsFeed all={all} key={s.id+p.view+page} items={items} student={s.id} decisions={Object.fromEntries(items.map(({ missionId }) => [missionId, student.decisions[missionId]]))} />
+        <ReelsFeed page={page} more={(open?.length??0)>100} all={all} key={s.id+p.view+page} items={items} student={s.id} decisions={Object.fromEntries(items.map(({ missionId }) => [missionId, student.decisions[missionId]]))} />
       ) : (
         <Empty title="Aucun Reel pour l'instant">
           Les Reels apparaissent dès qu&apos;une entreprise publie une mission adaptée à votre profil. <Link className="link" href="/profil">Compléter mes compétences</Link>
