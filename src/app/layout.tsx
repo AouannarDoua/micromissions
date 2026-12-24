@@ -1,3 +1,4 @@
+import { MobileMenu } from "@/components/MobileMenu";
 import { FormActivity, ActivityProvider } from "@/components/Activity";
 import type { Metadata } from "next";
 import Link from "@/components/Activity";
@@ -26,7 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <ActivityProvider>
         <header className="sticky top-0 z-10 border-b" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
-          <div className="wrap flex flex-wrap items-center gap-4 py-4">
+          <div className="mm-header wrap flex flex-wrap items-center gap-4 py-4">
+            <MobileMenu role={session?.role} name={session?.full_name} home={session ? homeFor(session.role) : "/"} />
             <Link href={session ? homeFor(session.role) : "/"} className="mr-auto flex items-baseline gap-3">
               <b style={{ fontFamily: "var(--display)", fontSize: "1.45rem", letterSpacing: "-0.04em" }}>
                 micro<span style={{ color: "var(--teal)" }}>missions</span>

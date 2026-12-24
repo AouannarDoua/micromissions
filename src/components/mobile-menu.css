@@ -1,0 +1,32 @@
+.mm-trigger { display:none }
+#mm-menu {
+  margin:0; padding:0; border:0; width:min(86vw,340px); max-width:none;
+  height:100dvh; max-height:none; color:var(--ink); background:white;
+  border-radius:0 24px 24px 0; overscroll-behavior:contain; touch-action:pan-y pinch-zoom;
+}
+#mm-menu::backdrop { background:#16133466; backdrop-filter:blur(5px) }
+body:has(#mm-menu[open]) { overflow:hidden }
+.mm-panel { min-height:100%; display:flex; flex-direction:column; padding:calc(20px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); gap:20px }
+.mm-identity { display:grid; grid-template-columns:46px minmax(0,1fr) 44px; gap:12px; align-items:center; padding-bottom:20px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.mm-identity span { display:grid; place-items:center; width:46px; height:46px; font:700 21px var(--display); color:white; background:linear-gradient(135deg,#7861fa,#392aad); border-radius:16px }
+.mm-identity small { display:block; color:var(--muted) }
+.mm-panel nav { display:grid; gap:6px }
+.mm-panel a,.mm-panel button,.mm-trigger { cursor:pointer; align-items:center; justify-content:center; min-height:44px; min-width:44px; border-radius:14px }
+.mm-panel a,.mm-panel button { display:flex; gap:15px; text-decoration:none; font-weight:600 }
+.mm-panel a,.mm-panel form button { justify-content:flex-start; width:100%; padding:13px 14px }
+.mm-panel a[aria-current],.mm-panel a:hover,.mm-trigger { background:var(--accent-soft); color:var(--teal) }
+.mm-panel form { margin-top:auto; padding-top:12px; border-top:1px solid var(--line); color:#b12848 }
+@media(max-width:767px){
+  .mm-header.wrap { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:6px; padding:10px 12px; align-items:center }
+  .mm-header .mm-trigger { display:flex }
+  .mm-header > a { justify-self:center; margin:0 }
+  .mm-header > a > b { font-size:clamp(16px,5.5vw,22px)!important }
+  .mm-header > a > span,.mm-header > nav > :not(.bell) { display:none }
+  .mm-header > nav { justify-self:end }
+  .mm-header .bell > summary { width:44px; height:44px; padding:0 }
+  .mm-header .bell-menu { width:min(340px,calc(100vw - 24px)); max-height:calc(100dvh - 86px); overflow:auto }
+}
+@media(prefers-reduced-motion:no-preference){
+  #mm-menu[open] { animation:mm-slide-in .24s ease-out }
+  @keyframes mm-slide-in { from { transform:translateX(-100%) } to { transform:none } }
+}
