@@ -34,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {session ? (
               <nav className="flex flex-wrap items-center gap-2">
                 <Link className="btn ghost sm" href={homeFor(session.role)}>Mon espace</Link>
+                {session.role === "entreprise" && <Link className="btn teal sm" href="/entreprise/credits">Mes crédits</Link>}
                 {session.role === "etudiant" && <Link className="btn ghost sm" href="/etudiant/defis">Défis</Link>}
                 {session.role === "etudiant" && <Link className="btn ghost sm" href="/etudiant/reels">Reels</Link>}
                 <NotificationBell userId={session.id} />

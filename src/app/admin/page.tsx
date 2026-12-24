@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
 import { mad } from "@/lib/types";
 import { resolveDispute, setCommission, verifyCompany } from "@/app/actions";
@@ -16,7 +16,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const [{ count: users }, { data: missions }, { data: companies }, { data: tx }, { data: logs }, commission] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("missions").select("id, title, status, assignee_id, agreed_price, company_profiles(name)"),
-    supabase.from("company_profiles").select("user_id, name, sector, ice, verified, profiles(city, email)"),
+    createServiceClient().from("company_profiles").select("user_id, name, sector, ice, verified, profiles(city, email)"),
     supabase.from("transactions").select("id, type, amount, commission, created_at, missions(title)").order("created_at", { ascending: false }).limit(50),
     supabase.from("ai_logs").select("*").order("created_at", { ascending: false }).limit(20),
     getCommissionPercent(),

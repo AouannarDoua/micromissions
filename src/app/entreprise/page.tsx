@@ -64,6 +64,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Sear
       <section className="hero">
         <span className="eyebrow">Espace entreprise · {company?.name || s.full_name}</span>
         <h1>Transformez vos idées en missions concrètes.</h1>
+        <Link className="link" href="/entreprise/credits">Mes crédits</Link>
         <p>Décrivez votre besoin simplement. L&apos;assistant prépare une fiche claire, avec budget indicatif et livrables, que vous gardez la main pour modifier.</p>
       </section>
       <Flash params={p} />
