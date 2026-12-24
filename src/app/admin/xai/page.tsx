@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/components/Activity";
 import { requireRole } from '@/lib/auth';
 import { getMLMetrics, getGlobalExplanations } from '@/lib/ml/client';
 export const dynamic='force-dynamic';

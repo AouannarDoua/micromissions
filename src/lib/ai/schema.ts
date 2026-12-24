@@ -1,8 +1,10 @@
+import { termsSchema } from "../mission-terms";
 import type { MockupSpec } from "./mockup";
 import { z } from "zod";
 
 /** Schéma JSON imposé au modèle (fiche de mission, schéma MissionDraft). */
 export const missionDraftSchema = z.object({
+  terms: termsSchema,
   needsClarification: z.boolean().describe("true si le besoin est trop vague pour rédiger une fiche"),
   clarificationQuestions: z.array(z.string()).max(3).describe("2 ou 3 questions si le besoin est vague, sinon 0 ou 1"),
   missionType: z.string().describe("identifiant d'un type de mission de la liste fournie"),

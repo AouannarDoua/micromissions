@@ -10,12 +10,15 @@ import { env } from "@/lib/env";
 import { notify } from "@/lib/email";
 import { changeStatus, getCommissionPercent, loadMission } from "@/lib/missions";
 import { agreedPrice, commissionOf, paymentProvider } from "@/lib/payment";
-import { nextScore, relevance } from "@/lib/recommendation";
-import { MAX_REVISIONS } from "@/lib/workflow";
+import { relevance } from "@/lib/hybrid";
+import { matchContext } from "@/lib/match-context";
+import { nextScore, parseVector, cosine } from "@/lib/recommendation";
+import { readTerms, termsSchema, withTerms } from "@/lib/mission-terms";
 import { LEVELS, type Level } from "@/lib/types";
 import { extractCv } from "@/lib/ai/cv";
 import { generateReel } from "@/lib/ai/reel";
 import { generateScene } from "@/lib/ai/scene";
+import { voiceScene } from "@/lib/ai/voice";
 import { mockupSpecSchema } from "@/lib/ai/mockup";
 import { refreshMissionEmbedding, refreshStudentEmbedding } from "@/lib/ai/embeddings";
 import { gradeAnswer, manualChallengeSchema, MAX_PER_MISSION, type ChallengeOutcome, type ChallengeQuestion } from "@/lib/challenges";
@@ -125,6 +128,8 @@ export async function saveCompanyProfile(fd: FormData) {
 
 /* ---------- Missions (entreprise) ---------- */
 const publishSchema = z.object({
+  terms: termsSchema,
+  cover: z.string().url().max(2048).regex(/^https:\/\//i).optional(),
   missionType: z.string().min(1),
   title: z.string().trim().min(3).max(120),
   summary: z.string().trim().max(300),
@@ -145,7 +150,7 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
   const d = parsed.data;
   const db = createServiceClient();
 
-  // Le prix vient toujours de la grille interne, jamais du navigateur ni du modèle.
+  // Vérifier le budget saisi contre la grille interne avant toute publication.
   const { data: grid } = await db.from("price_grid").select("price_min, price_max").eq("mission_type", d.missionType).eq("level", d.level).single();
   if (!grid) return { ok: false, error: "Type de mission inconnu." };
   const { data: known } = await db.from("skills").select("id").in("id", d.skills.map((x) => x.slug));
@@ -153,18 +158,27 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
   const skills = d.skills.filter((x) => knownIds.has(x.slug));
   if (!skills.length) return { ok: false, error: "Ajoutez au moins une compétence de la liste." };
 
+  const t=d.terms;
+  if (!t.deadline || !t.hours || !t.city || t.revision===null || !t.budget || !d.description.trim())
+    return {ok:false,error:"Complétez l’objectif, le budget, le lieu, la charge, la révision et l’échéance."};
+  if (t.deadline < new Date().toLocaleDateString("sv-SE",{timeZone:"Africa/Casablanca"}))
+    return {ok:false,error:"L’échéance est déjà passée."};
+  if(t.budget<grid.price_min || t.budget>grid.price_max)
+    return {ok:false,error:"Le budget doit respecter la fourchette de la grille."};
+  if(!skills.some(k=>k.importance>=2)) return {ok:false,error:"Ajoutez une compétence requise."};
   const row = {
     company_id: s.id,
       mission_type: d.missionType,
       title: d.title,
+      ...(d.cover ? {cover_url:d.cover} : {}),
       summary: d.summary,
-      description: d.description,
+      description: withTerms(d.description,t),
       deliverables: d.deliverables,
       stack: d.stack,
       duration_days: d.durationDays,
       level: d.level,
-      price_min: grid.price_min,
-      price_max: grid.price_max,
+      price_min: t.budget,
+      price_max: t.budget,
       status: "publiee" as const,
   };
   let { data: mission, error } = await db
@@ -191,18 +205,27 @@ export async function publishMission(input: unknown): Promise<{ ok: boolean; err
         summary: d.summary,
         deliverables: d.deliverables,
         duration_days: d.durationDays,
-        price_min: grid.price_min,
-        price_max: grid.price_max,
+        price_min: row.price_min,
+        price_max: row.price_max,
         level: d.level,
         company: company?.name || s.full_name || "Une PME",
       };
       // generateScene ne transmet aucun montant au modèle : le prix affiché vient de la grille.
       const [reel, scene] = await Promise.all([generateReel(source), generateScene(source)]);
       const sdb = createServiceClient();
-      await sdb.from("missions").update({ reel }).eq("id", missionId);
-      const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId);
+      await sdb.from("missions").update({ reel }).eq("id", missionId).is("reel", null);
+      const { error: sceneError } = await sdb.from("missions").update({ scene }).eq("id", missionId).is("scene", null);
       if (sceneError) console.error("Scène non enregistrée (migration 0004 appliquée ?) : la scène de secours sera affichée", sceneError.message);
       await refreshMissionEmbedding(missionId);
+      // Voix Gemini TTS, après l'enregistrement du script : la scène s'affiche déjà (voix du navigateur)
+      // pendant la synthèse. Un plan sans audio garde la voix du navigateur.
+      if (!sceneError) {
+        const voiced = await voiceScene(scene, missionId, sdb);
+        if (voiced.shots.some((x) => x.audio)) {
+          const { error: audioError } = await sdb.from("missions").update({ scene: voiced }).eq("id", missionId);
+          if (audioError) console.error("Audio de la scène non enregistré", audioError.message);
+        }
+      }
     } catch (e) {
       console.error("Reel non généré (le script de secours sera affiché)", e);
     }
@@ -243,15 +266,21 @@ export async function applyToMission(fd: FormData) {
     if (m.status !== "publiee") throw new Error("Cette mission n'accepte plus de candidatures.");
     const db = createServiceClient();
     const [{ data: sp }, { data: ss }, { data: ms }] = await Promise.all([
-      db.from("student_profiles").select("score, availability_days").eq("user_id", s.id).single(),
+      db.from("student_profiles").select("score, availability_days, embedding").eq("user_id", s.id).single(),
       db.from("student_skills").select("skill_id, level").eq("student_id", s.id),
       db.from("mission_skills").select("skill_id, importance").eq("mission_id", m.id),
     ]);
+    if (!sp || !ss || !ms) throw new Error("Données de matching indisponibles.");
+    const context = await matchContext(await createClient(), [s.id, m.company_id]);
+    const sv = parseVector(sp.embedding);
+    const mv = parseVector(m.embedding);
     const r = relevance(
-      { score: sp?.score ?? 0, availability_days: sp?.availability_days ?? 10, skills: Object.fromEntries((ss ?? []).map((x) => [x.skill_id, x.level])) },
-      { level: m.level, duration_days: m.duration_days, mission_skills: ms ?? [] },
+      { ...context(s.id), score: sp.score, availability_days: sp.availability_days, skills: Object.fromEntries((ss ?? []).map((x) => [x.skill_id, x.level])) },
+      { ...readTerms(m.description,context(m.company_id).city), level: m.level, duration_days: m.duration_days, mission_skills: ms },
+      { cosine: sv && mv ? cosine(sv, mv) : null },
     );
-    const { error } = await db.from("applications").insert({ mission_id: m.id, student_id: s.id, message, score: r.score, why: r.why });
+    if (r.excluded) throw new Error(r.why);
+    const { error } = await db.from("applications").insert({ mission_id: m.id, student_id: s.id, message, score: Math.round(r.score), why: r.why });
     if (error) throw new Error(error.code === "23505" ? "Vous avez déjà postulé à cette mission." : error.message);
     await notify(m.company_id, `Nouvelle candidature de ${s.full_name || "un étudiant"} pour « ${m.title} »`, `/entreprise#m-${m.id}`);
   });
@@ -296,6 +325,36 @@ export async function rejectApplication(fd: FormData) {
   ok(path, "Candidature refusée.");
 }
 
+/** Une PME invite un talent à candidater sur l'une de ses missions publiées. */
+export async function inviteStudent(fd: FormData) {
+  const s = await requireRole("entreprise");
+  const path = back(fd, "/entreprise");
+  await guard(path, async () => {
+    const studentId = z.string().uuid().safeParse(str(fd, "studentId", 64));
+    const missionId = z.string().uuid().safeParse(str(fd, "missionId", 64));
+    if (!studentId.success) throw new Error("Étudiant introuvable.");
+    if (!missionId.success) throw new Error("Choisissez une de vos missions publiées.");
+    // Rôle et propriété vérifiés avant tout usage du client « service ».
+    const m = await loadMission(missionId.data);
+    if (m.company_id !== s.id) throw new Error("Cette mission ne vous appartient pas.");
+    if (m.status !== "publiee") throw new Error("Seule une mission publiée peut recevoir des candidatures.");
+    const db = createServiceClient();
+    const { data: student } = await db.from("profiles").select("id, role").eq("id", studentId.data).single();
+    if (!student || student.role !== "etudiant") throw new Error("Étudiant introuvable.");
+    const link = `/missions/${m.id}`;
+    const { count } = await db
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", student.id)
+      .eq("link", link)
+      .like("subject", "Invitation%");
+    if (count) throw new Error("Cet étudiant a déjà été invité à cette mission.");
+    await notify(student.id, `Invitation à la mission « ${m.title} »`, link);
+  });
+  revalidatePath("/entreprise");
+  ok(path, "Invitation envoyée.");
+}
+
 /* ---------- Livraison, révision, validation ---------- */
 export async function deliverMission(fd: FormData) {
   const s = await requireRole("etudiant");
@@ -317,7 +376,7 @@ export async function requestRevision(fd: FormData) {
   const path = back(fd, "/entreprise");
   await guard(path, async () => {
     const m = await loadMission(str(fd, "missionId", 64));
-    if (m.revisions >= MAX_REVISIONS) throw new Error("La révision incluse a déjà été utilisée.");
+    if (m.revisions >= readTerms(m.description).revision) throw new Error("Aucune révision disponible.");
     await changeStatus(m, "en_cours", s, { revisions: m.revisions + 1 });
     if (m.assignee_id) await notify(m.assignee_id, `Révision demandée sur « ${m.title} »`, `/etudiant#m-${m.id}`);
   });

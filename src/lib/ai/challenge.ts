@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { chartSchema, type ChallengeContent, type ChallengeKind } from "@/lib/challenges";
+import { MAX_PER_MISSION, chartSchema, type ChallengeContent, type ChallengeKind } from "@/lib/challenges";
 import { LEVEL_LABEL, type Level } from "@/lib/types";
 import { geminiChain } from "./models";
 
@@ -22,7 +22,7 @@ const generatedSetSchema = z.object({
   challenges: z
     .array(generatedChallengeSchema.extend({ skill: z.string().describe("identifiant de la compétence évaluée, pris dans la liste fournie") }))
     .min(1)
-    .max(CHALLENGES_PER_MISSION),
+    .max(MAX_PER_MISSION),
 });
 
 export interface ChallengeSource {
@@ -82,6 +82,7 @@ export async function generateChallenges(m: ChallengeSource, count = CHALLENGES_
           `Écris ${count} mini-défi(s) professionnel(s) de 25 secondes pour évaluer un étudiant qui voudrait réaliser la mission ci-dessous.`,
           "Chaque défi met l'étudiant dans une situation tirée de CETTE mission : même secteur, même besoin, mêmes livrables. Un défi qui conviendrait à n'importe quelle mission est refusé.",
           "Une seule réponse doit être correcte, sans débat possible. Teste un raisonnement de métier, pas une définition.",
+          "Si le nombre de compétences suffit, utilise une compétence différente pour chaque défi. Couvre toute la liste avant de répéter une compétence.",
           "Varie les compétences et les formats : quiz (4 réponses), bug (code de 4 à 8 lignes courtes, une seule ligne fautive, seulement pour une compétence technique) ou graphique (données simples à interpréter, avec 4 réponses).",
           "La question doit se lire en 10 secondes. Les données d'un graphique sont un exemple fictif : ne les présente pas comme les chiffres réels de l'entreprise.",
           "Français simple et correct, avec tous les accents (é, è, à, ç…), tutoiement, aucun emoji. Ne cite pas le nom de l'entreprise et ne donne aucun prix de mission.",

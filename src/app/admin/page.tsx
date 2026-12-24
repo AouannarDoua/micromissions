@@ -1,6 +1,9 @@
-import Link from "next/link";
+import { FormActivity } from "@/components/Activity";
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
+import Link from "@/components/Activity";
 import { requireRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getCommissionPercent } from "@/lib/missions";
 import { mad } from "@/lib/types";
 import { resolveDispute, setCommission, verifyCompany } from "@/app/actions";
@@ -15,14 +18,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const supabase = await createClient();
   const [{ count: users }, { data: missions }, { data: companies }, { data: tx }, { data: logs }, commission] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase.from("missions").select("id, title, status, assignee_id, agreed_price, company_profiles(name)"),
-    supabase.from("company_profiles").select("user_id, name, sector, ice, verified, profiles(city, email)"),
+    supabase.from("missions").select("*, company_profiles(name)"),
+    createServiceClient().from("company_profiles").select("user_id, name, sector, ice, verified, profiles(city, email)"),
     supabase.from("transactions").select("id, type, amount, commission, created_at, missions(title)").order("created_at", { ascending: false }).limit(50),
     supabase.from("ai_logs").select("*").order("created_at", { ascending: false }).limit(20),
     getCommissionPercent(),
   ]);
 
-  const ms = (missions ?? []) as unknown as { id: string; title: string; status: Parameters<typeof Pill>[0]["status"]; assignee_id: string | null; agreed_price: number | null; company_profiles: { name: string } | null }[];
+  const ms = (missions ?? []) as unknown as { id: string; title: string; summary: string; description: string; status: Parameters<typeof Pill>[0]["status"]; assignee_id: string | null; agreed_price: number | null; company_profiles: { name: string } | null }[];
   const accepted = ms.filter((m) => m.assignee_id).length;
   const done = ms.filter((m) => m.status === "validee").length;
   const txs = (tx ?? []) as unknown as { id: string; type: string; amount: number; commission: number; created_at: string; missions: { title: string } | null }[];
@@ -68,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     <td><b>{c.name || "(sans nom)"}</b><br /><span className="small muted">{c.sector} · {c.profiles?.city} · {c.profiles?.email}</span></td>
                     <td className="mono small">{c.ice || "—"}</td>
                     <td>{c.verified ? <span className="pill st-validee">Vérifiée</span> : (
-                      <form action={verifyCompany}><Hidden name="companyId" value={c.user_id} /><button className="btn teal sm">Vérifier</button></form>
+                      <form action={verifyCompany}><Hidden name="companyId" value={c.user_id} /><button className="btn teal sm">Vérifier</button><FormActivity /></form>
                     )}</td>
                   </tr>
                 ))}
@@ -82,18 +85,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
               {[10, 12, 15, 18, 20].map((v) => <option key={v} value={v}>{v} %</option>)}
             </select>
             <button className="btn ghost sm">Appliquer</button>
-          </form>
+          <FormActivity /></form>
         </div>
 
         <div className="panel" id="litiges">
           <div className="flex items-baseline justify-between"><h2>Litiges</h2><span className="small muted">{disputes.length} ouvert{disputes.length > 1 ? "s" : ""}</span></div>
           {disputes.length ? disputes.map((m) => (
             <div key={m.id} className="mcard">
+                <MissionCover spec={coverSpec(m)} />
               <div className="flex items-start justify-between gap-2"><h3><Link href={`/missions/${m.id}`}>{m.title}</Link></h3><Pill status="en_litige" /></div>
               <p className="small">{m.company_profiles?.name} · {mad(m.agreed_price)}</p>
               <div className="flex flex-wrap gap-2">
-                <form action={resolveDispute}><Hidden name="missionId" value={m.id} /><Hidden name="decision" value="valider" /><button className="btn teal sm">Valider la mission</button></form>
-                <form action={resolveDispute}><Hidden name="missionId" value={m.id} /><Hidden name="decision" value="annuler" /><button className="btn danger sm">Annuler et rembourser</button></form>
+                <form action={resolveDispute}><Hidden name="missionId" value={m.id} /><Hidden name="decision" value="valider" /><button className="btn teal sm">Valider la mission</button><FormActivity /></form>
+                <form action={resolveDispute}><Hidden name="missionId" value={m.id} /><Hidden name="decision" value="annuler" /><button className="btn danger sm">Annuler et rembourser</button><FormActivity /></form>
               </div>
             </div>
           )) : <Empty title="Aucun litige">Un litige apparaît ici quand une partie clique sur « Signaler un problème ».</Empty>}

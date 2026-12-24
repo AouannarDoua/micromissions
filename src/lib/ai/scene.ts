@@ -19,23 +19,35 @@ export const characterSchema = z.object({
   role: plainText(30).describe("ex. : gérante de la PME, étudiant·e"),
 });
 
-export const shotSchema = z
-  .object({
-    backdrop: z.enum(BACKDROPS),
-    characters: z.array(characterSchema).min(1).max(2),
-    speaker: z.number().int().min(0).max(1).describe("index du personnage qui parle dans characters"),
-    line: plainText(120).describe("réplique courte en français, tutoiement, sans emoji, sans montant d'argent"),
-    expression: z.enum(EXPRESSIONS).describe("expression de celui qui parle"),
-  })
-  .refine((s) => s.speaker < s.characters.length, { message: "speaker doit désigner un personnage du plan." });
+const shotFields = {
+  backdrop: z.enum(BACKDROPS),
+  characters: z.array(characterSchema).min(1).max(2),
+  speaker: z.number().int().min(0).max(1).describe("index du personnage qui parle dans characters"),
+  line: plainText(120).describe("réplique courte en français, tutoiement, sans emoji, sans montant d'argent"),
+  expression: z.enum(EXPRESSIONS).describe("expression de celui qui parle"),
+};
+const speakerInShot = [(s: { speaker: number; characters: unknown[] }) => s.speaker < s.characters.length, { message: "speaker doit désigner un personnage du plan." }] as const;
 
+/** Plan tel que l'écrit le modèle de texte : pas de champ audio, il ne peut pas en inventer. */
+export const shotSchema = z.object(shotFields).refine(...speakerInShot);
+/** Script demandé à Gemini. */
 export const sceneSchema = z.object({
   title: plainText(80),
   shots: z.array(shotSchema).min(4).max(6),
 });
-export type Shot = z.infer<typeof shotSchema>;
+
+/** Plan stocké : le script, plus l'URL de la réplique lue par Gemini TTS, ajoutée après coup. */
+export const storedShotSchema = z
+  .object({ ...shotFields, audio: z.url({ protocol: /^https?$/ }).max(500).optional() })
+  .refine(...speakerInShot);
+export const storedSceneSchema = z.object({
+  title: plainText(80),
+  shots: z.array(storedShotSchema).min(3).max(6),
+});
+
+export type Shot = z.infer<typeof storedShotSchema>;
 export type Character = z.infer<typeof characterSchema>;
-export type Scene = z.infer<typeof sceneSchema>;
+export type Scene = z.infer<typeof storedSceneSchema>;
 
 /** Une réplique ne doit jamais citer de montant : le prix affiché vient de la grille, pas du modèle. */
 const MONEY = /\d[\d\s.,]*\s*(mad|dh|dhs|dirhams?|€|eur|euros?|\$)/i;

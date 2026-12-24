@@ -1,10 +1,112 @@
+import { createClient } from "@/lib/supabase/server";
+import { Empty } from "@/components/ui";
+import { fallbackTalentScene, generateTalentScene, toTalentSource, type TalentSource } from "@/lib/ai/talent";
+import type { Scene } from "@/lib/ai/scene";
+import { TalentsFeed, type TalentCardData } from "./TalentsFeed";
+import { FormActivity } from "@/components/Activity";
 import { createChallenge, generateMissionChallenges, inviteTalent, reviewChallenge } from "@/app/actions";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Hidden } from "@/components/ui";
-import { DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
+import { uncoveredSkills, DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
 import type { ChallengeRow, Talent } from "@/lib/challenge-store";
 import { MIN_ATTEMPTS } from "@/lib/talents";
+
+/** Nombre de talents affichés et d'appels Gemini simultanés, pour garder la page rapide. */
+const MAX_TALENTS = 8;
+const CONCURRENCY = 4;
+
+type StudentRow = {
+  user_id: string;
+  filiere: string | null;
+  etablissement: string | null;
+  bio: string | null;
+  score: number | null;
+  missions_done: number | null;
+  profiles: { full_name: string | null; city: string | null } | null;
+};
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Section « Talents » de l'espace PME. Lecture avec le client utilisateur (RLS) :
+ * seuls des champs publics sont sélectionnés, jamais profiles.email ni de téléphone.
+ */
+export async function Talents({ companyId }: { companyId: string }) {
+  const supabase = await createClient();
+  const [{ data: students }, { data: openMissions }] = await Promise.all([
+    supabase
+      .from("student_profiles")
+      .select("user_id, filiere, etablissement, bio, score, missions_done, profiles(full_name, city)")
+      .order("score", { ascending: false })
+      .limit(MAX_TALENTS),
+    supabase.from("missions").select("id, title").eq("company_id", companyId).eq("status", "publiee").order("created_at", { ascending: false }),
+  ]);
+  const rows = (students ?? []) as unknown as StudentRow[];
+  if (rows.length === 0) return <Empty title="Aucun talent pour l'instant">Les profils étudiants apparaîtront ici dès leur inscription.</Empty>;
+
+  const ids = rows.map((r) => r.user_id);
+  const [{ data: skills }, { data: done }] = await Promise.all([
+    supabase.from("student_skills").select("student_id, level, skills(name)").in("student_id", ids),
+    supabase.from("missions").select("assignee_id, title").in("assignee_id", ids).eq("status", "validee").order("created_at", { ascending: false }),
+  ]);
+  const skillsOf = new Map<string, { name: string; level: string }[]>();
+  for (const k of (skills ?? []) as unknown as { student_id: string; level: string; skills: { name: string } | null }[]) {
+    if (k.skills) (skillsOf.get(k.student_id) ?? skillsOf.set(k.student_id, []).get(k.student_id)!).push({ name: k.skills.name, level: k.level });
+  }
+  const missionsOf = new Map<string, string[]>();
+  for (const m of (done ?? []) as { assignee_id: string; title: string }[]) {
+    (missionsOf.get(m.assignee_id) ?? missionsOf.set(m.assignee_id, []).get(m.assignee_id)!).push(m.title);
+  }
+
+  const sources: TalentSource[] = [];
+  for (const r of rows) {
+    try {
+      sources.push(
+        toTalentSource({
+          id: r.user_id,
+          full_name: r.profiles?.full_name ?? null,
+          city: r.profiles?.city ?? null,
+          filiere: r.filiere,
+          etablissement: r.etablissement,
+          bio: r.bio,
+          score: r.score,
+          missions_done: r.missions_done,
+          skills: skillsOf.get(r.user_id) ?? [],
+          missions: missionsOf.get(r.user_id) ?? [],
+        }),
+      );
+    } catch (e) {
+      console.error("Talent ignoré : profil invalide", e instanceof Error ? e.message : e);
+    }
+  }
+
+  const scenes = await mapLimit(sources, CONCURRENCY, (t): Promise<Scene> =>
+    generateTalentScene(t, 8_000).catch(() => fallbackTalentScene(t)),
+  );
+  const items: TalentCardData[] = sources.map((t, i) => ({
+    studentId: t.id,
+    firstName: t.first_name,
+    filiere: t.filiere,
+    city: t.city,
+    score: t.score,
+    missionsDone: t.missions_done,
+    skills: t.skills,
+    scene: scenes[i],
+  }));
+  return <TalentsFeed items={items} missions={(openMissions ?? []) as { id: string; title: string }[]} />;
+}
 
 /** Profils recommandés pour une mission, d'après leurs résultats aux mini-défis. */
 export function RecommendedTalents({ missionId, talents, skillName }: { missionId: string; talents: Talent[]; skillName: Map<string, string> }) {
@@ -36,7 +138,7 @@ export function RecommendedTalents({ missionId, talents, skillName }: { missionI
                 ) : t.invited ? (
                   <span className="pill st-envoyee">Invité·e</span>
                 ) : (
-                  <form action={inviteTalent}><Hidden name="missionId" value={missionId} /><Hidden name="studentId" value={t.id} /><button className="btn teal sm">Inviter à postuler</button></form>
+                  <form action={inviteTalent}><Hidden name="missionId" value={missionId} /><Hidden name="studentId" value={t.id} /><button className="btn teal sm">Inviter à postuler</button><FormActivity /></form>
                 )}
               </div>
             </div>
@@ -49,6 +151,8 @@ export function RecommendedTalents({ missionId, talents, skillName }: { missionI
 
 /** Défis d'une mission : relecture de ceux de l'IA, génération à la demande et rédaction par l'entreprise. */
 export function MissionChallenges({ missionId, challenges, skills }: { missionId: string; challenges: ChallengeRow[]; skills: { id: string; name: string }[] }) {
+  const missing = uncoveredSkills(skills,challenges);
+  const pending = challenges.filter(c=>c.status==="a_valider").length;
   const online = challenges.filter((c) => c.status === "actif").length;
   const f = (name: string) => `${name}-${missionId}`;
   return (
@@ -56,12 +160,13 @@ export function MissionChallenges({ missionId, challenges, skills }: { missionId
       <b>Mini-défis de cette mission</b>
       <p className="small muted">
         {online ? `${online} en ligne dans le fil des étudiants.` : "Aucun défi en ligne : les étudiants ne voient pas encore cette mission dans leur fil de défis."}
-        {" "}Trois défis en ligne permettent d&apos;évaluer un candidat sur votre seule mission.
       </p>
+      {pending>0 && <p className="small">{pending} à valider. Les scores évolueront après les réponses des étudiants.</p>}
+      {missing.length>0 && <p className="small">Compétences sans défi ni brouillon · {missing.map(k=>k.name).join(", ")}</p>}
       {challenges.map((c) => <MissionChallenge key={c.id} challenge={c} />)}
       {challenges.length < MAX_PER_MISSION && (
         <>
-          <form action={generateMissionChallenges}><Hidden name="missionId" value={missionId} /><SubmitButton className="btn teal sm" pending="Rédaction en cours…">Créer des défis à partir de la mission</SubmitButton></form>
+          <form action={generateMissionChallenges}><Hidden name="missionId" value={missionId} /><SubmitButton className="btn teal sm" pending="Rédaction en cours…">Créer des défis à partir de la mission</SubmitButton><FormActivity /></form>
           <details>
             <summary>Écrire mon propre défi</summary>
             <form action={createChallenge} className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -80,7 +185,7 @@ export function MissionChallenges({ missionId, challenges, skills }: { missionId
               <div><label htmlFor={f("correct")}>Numéro de la bonne réponse</label><input id={f("correct")} name="correct" type="number" min={1} max={8} required /></div>
               <div className="sm:col-span-2"><label htmlFor={f("explanation")}>Explication montrée après la réponse</label><textarea id={f("explanation")} name="explanation" required minLength={20} maxLength={320} /></div>
               <div><SubmitButton className="btn sm" pending="Mise en ligne…">Mettre en ligne</SubmitButton></div>
-            </form>
+            <FormActivity /></form>
           </details>
         </>
       )}
@@ -109,7 +214,7 @@ function MissionChallenge({ challenge: c }: { challenge: ChallengeRow }) {
           <Hidden name="challengeId" value={c.id} />
           {pending && <button className="btn teal sm" name="decision" value="publier">La réponse est juste, mettre en ligne</button>}
           <button className="btn ghost sm" name="decision" value="retirer">Retirer ce défi</button>
-        </form>
+        <FormActivity /></form>
       </div>
     </details>
   );

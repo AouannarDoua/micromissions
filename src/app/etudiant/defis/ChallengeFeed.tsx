@@ -1,7 +1,8 @@
 "use client";
 
+import { FormActivity, useActivity } from "@/components/Activity";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Activity";
 import { answerChallenge, applyToMission, startChallenge } from "@/app/actions";
 import { DOMAIN_LABEL, KIND_LABEL, type ChallengeContent, type ChallengeOutcome, type ChallengeQuestion, type ChallengeTeaser, type Domain, type DomainScore } from "@/lib/challenges";
 import { MIN_ATTEMPTS } from "@/lib/talents";
@@ -72,6 +73,7 @@ function ChallengeCard({ teaser, position, onScores, onStart, onNext }: { teaser
   const [outcome, setOutcome] = useState<ChallengeOutcome | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useActivity(busy);
   const [picked, setPicked] = useState<number | null>(null);
   const sending = useRef(false);
 
@@ -270,7 +272,7 @@ function Result({ outcome: o, onNext }: { outcome: ChallengeOutcome; onNext?: ()
                 <input type="hidden" name="back" value="/etudiant/defis" />
                 <textarea name="message" required minLength={10} aria-label="Votre message" defaultValue="Bonjour, je viens de relever un défi lié à votre mission et elle m'intéresse. Je peux livrer dans les délais indiqués." />
                 <button className="btn sm" type="submit">Envoyer ma candidature</button>
-              </form>
+              <FormActivity /></form>
             </details>
           )}
           <Link className="small underline" href={`/missions/${m.id}`}>Voir la fiche complète</Link>

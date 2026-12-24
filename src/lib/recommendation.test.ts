@@ -4,20 +4,19 @@ import { canTransition } from "./workflow";
 import { redact } from "./ai/redact";
 import { agreedPrice, commissionOf } from "./pricing";
 
-describe("recommandation V1", () => {
+describe("matching MicroMissions", () => {
   const mission = { level: "confirme" as const, duration_days: 6, mission_skills: [{ skill_id: "excel", importance: 3 }, { skill_id: "data-viz", importance: 2 }, { skill_id: "power-bi", importance: 2 }] };
 
-  it("calcule le score 50C + 20N + 15R + 15D et explique", () => {
+  it("normalise les règles sans vecteurs", () => {
     const r = relevance({ score: 64, availability_days: 10, skills: { excel: "confirme", "data-viz": "debutant" } }, mission);
-    // C = 5/7, N = 1, R = 0.64, D = 1 → 35.7 + 20 + 9.6 + 15 = 80
-    expect(r.score).toBe(80);
+    expect(r.score).toBe(52.6); // (45 * 2/3 + 20) / 95
     expect(r.why).toContain("2 compétences en commun");
     expect(r.excluded).toBe(false);
   });
 
-  it("exclut une mission deux niveaux au-dessus", () => {
+  it("ne filtre pas sur la réputation", () => {
     const r = relevance({ score: 10, availability_days: 10, skills: {} }, { ...mission, level: "expert" });
-    expect(r.excluded).toBe(true);
+    expect(r.excluded).toBe(false);
   });
 
   it("plafonne le score étudiant à 100", () => {
@@ -32,7 +31,7 @@ describe("matching hybride et coach", () => {
 
   it("décompose le score en critères dont la somme fait le total", () => {
     const r = relevance(student, mission, { cosine: 0.8 });
-    expect(r.parts.map((p) => p.key)).toEqual(["competences", "affinite", "niveau", "reputation", "disponibilite"]);
+    expect(r.parts.map((p) => p.key)).toEqual(["competences", "portfolio", "disponibilite", "localite", "affinite"]);
     expect(r.parts.reduce((a, p) => a + p.max, 0)).toBe(100);
     expect(Math.abs(r.parts.reduce((a, p) => a + p.points, 0) - r.score)).toBeLessThan(1);
     expect(r.missing).toEqual(["power-bi"]);
@@ -40,13 +39,32 @@ describe("matching hybride et coach", () => {
 
   it("calcule le gain d'une compétence manquante", () => {
     const b = skillBoosts(student, mission);
-    expect(b).toEqual([{ skill: "power-bi", gain: 20 }]);
+    expect(b).toEqual([{ skill: "power-bi", gain: 23.7 }]);
     expect(topBoosts([{ boosts: b }, { boosts: b }])[0]).toMatchObject({ skill: "power-bi", missions: 2 });
   });
 
+  it("compare chaque projet séparément et garde le meilleur", () => {
+    const p = { title: "BI", skills: ["excel"], contribution: "Validée" };
+    const profile = { ...student, city: "Fès", portfolio: [p, { ...p, skills: ["powerbi"] }] };
+    const m = { ...mission, city: "Fes" };
+    expect(relevance(profile, m).score).toBe(63.2);
+    expect(relevance({ ...profile, portfolio: [{ ...p, skills: ["excel", "powerbi"] }] }, m).score).toBe(76.3);
+    expect(relevance({ ...profile, available: false }, m).excluded).toBe(true);
+    expect(relevance(profile, { ...m, firm_deadline: true, duration_days: 11 }).excluded).toBe(true);
+    expect(relevance(profile, { ...m, deadline: "2000-01-01" }).excluded).toBe(true);
+    expect(relevance({ ...profile, travel: false }, { ...m, city: "Oujda", onsite: true }).excluded).toBe(true);
+  });
+
+  it("pondère les compétences secondaires et ignore les vecteurs invalides", () => {
+    const m = { ...mission, mission_skills: [{skill_id:"excel",importance:3},{skill_id:"sql",importance:1}] };
+    expect(relevance(student,m).score).toBe(54.9);
+    expect(relevance(student,m,{cosine:cosine([1],[1,0])})).toEqual(relevance(student,m));
+    expect(parseVector("[0,0]")).toBeNull();
+  });
+
   it("borne l'affinité sémantique entre 0 et 1", () => {
-    expect(affinityFromCosine(0.6)).toBe(0);
-    expect(affinityFromCosine(0.95)).toBe(1);
+    expect(affinityFromCosine(0.6)).toBe(0.6);
+    expect(affinityFromCosine(0.95)).toBe(0.95);
     expect(cosine([1, 0], [1, 0])).toBeCloseTo(1);
     expect(parseVector("[0.5,0.25]")).toEqual([0.5, 0.25]);
   });

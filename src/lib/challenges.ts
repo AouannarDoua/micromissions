@@ -172,6 +172,11 @@ export function aggregateScores(attempts: AnsweredAttempt[]) {
 /** Nombre maximal de défis (en ligne ou à relire) par mission. */
 export const MAX_PER_MISSION = 5;
 
+export function uncoveredSkills<T extends {id:string}>(skills:T[], rows:{skill_id:string;status:string}[]) {
+  const covered = new Set(rows.filter(r=>r.status==="actif" || r.status==="a_valider").map(r=>r.skill_id));
+  return skills.filter(s=>!covered.has(s.id));
+}
+
 export const manualChallengeSchema = z
   .object({
     kind: z.enum(["quiz", "bug"]),

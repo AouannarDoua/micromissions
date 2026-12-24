@@ -23,7 +23,7 @@ export function MatchBreakdown({
           <div key={p.key} className="bd-row">
             <span className="bd-label">{p.label}</span>
             <span className="bd-bar" role="img" aria-label={`${p.label} : ${p.points} sur ${p.max}`}>
-              <span className={`bd-fill ${p.key}`} style={{ width: `${(p.points / p.max) * 100}%` }} />
+              <span className={`bd-fill ${p.key}`} style={{ width: `${p.max ? Math.min(100,(p.points / p.max) * 100) : 0}%` }} />
             </span>
             <span className="bd-pts mono">{String(p.points).replace(".", ",")} / {p.max}</span>
           </div>
