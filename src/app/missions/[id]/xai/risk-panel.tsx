@@ -1,4 +1,5 @@
 'use client';
+import { useActivity } from "@/components/Activity";
 import { useState } from 'react';
 import type { RiskPrediction } from '@/lib/ml/client';
 const pct=(p:number)=>(100*p).toFixed(2)+' %';
@@ -8,6 +9,7 @@ function Factors({prediction:p}:{prediction:RiskPrediction}) {
 }
 export default function RiskPanel({id,initial,days}:{id:string;initial:RiskPrediction;days:number}) {
  const [duration,setDuration]=useState(days), [result,setResult]=useState<{before:RiskPrediction;after:RiskPrediction;delta_probability:number}|null>(null), [error,setError]=useState(''), [busy,setBusy]=useState(false);
+ useActivity(busy);
  async function run(){setBusy(true);setError('');setResult(null);try{const r=await fetch('/api/ml/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,duration_days:duration})});const data=await r.json();if(!r.ok)throw new Error(data.error);setResult(data);}catch(e){setError(e instanceof Error?e.message:'Erreur');}finally{setBusy(false);}}
  return <div className="space-y-5"><section className="rounded-xl border p-5 space-y-4"><p className="rounded bg-amber-50 p-3 text-amber-900">Modèle entraîné sur données synthétiques, non validé sur données réelles. Ne pas utiliser pour exclure des candidats.</p><Factors prediction={initial}/></section><section className="rounded-xl border p-5 space-y-4"><h2 className="text-xl font-bold">Simulation What-if</h2><label className="block">Délai alternatif (jours)<input type="number" min={1} max={60} value={duration} onChange={e=>{setDuration(Number(e.target.value));setResult(null);}} className="ml-3 w-24 rounded border p-2"/></label><button disabled={busy||!Number.isInteger(duration)||duration<1||duration>60} onClick={run} className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">{busy?'Calcul…':'Simuler'}</button>{error&&<p role="alert">{error}</p>}{result&&<><p>Avant : {pct(result.before.probability_late)} — Après : {pct(result.after.probability_late)}</p><p>Variation : {(100*result.delta_probability).toFixed(2)} points</p><Factors prediction={result.after}/></>}<p className="text-sm">Scénario hypothétique, sans modification de la mission ni preuve causale.</p></section></div>;
 }

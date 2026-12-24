@@ -1,3 +1,6 @@
+import { FormActivity } from "@/components/Activity";
+import { MissionCover } from "@/components/MissionCover";
+import { coverSpec } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -44,6 +47,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
   return (
     <section className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
       <article className="panel">
+        <MissionCover spec={coverSpec(m)} />
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><h2>{m.title}</h2><p className="small muted">{m.company_profiles?.name}</p></div>
           <Pill status={m.status} />
@@ -52,7 +56,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
         <p>{m.summary}</p>
         <p className="small whitespace-pre-line">{m.description}</p>
         <div className="small muted flex flex-wrap gap-x-4">
-          <b style={{ color: "var(--ink)" }}>{m.agreed_price ? mad(m.agreed_price) : `${mad(m.price_min)} – ${mad(m.price_max)}`}</b>
+          <b style={{ color: "var(--ink)" }}>{m.agreed_price ? mad(m.agreed_price) : m.price_min===m.price_max ? mad(m.price_min) : `${mad(m.price_min)} – ${mad(m.price_max)}`}</b>
           <span>{m.duration_days} jours</span><span>{LEVEL_LABEL[m.level]}</span><span>{m.revisions} révision(s) utilisée(s)</span>
         </div>
         <div><h3>Livrables</h3><ul className="list-disc pl-5 small">{m.deliverables.map((d) => <li key={d}>{d}</li>)}</ul></div>
@@ -66,7 +70,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
             <label htmlFor="message">Votre message à {m.company_profiles?.name || "l'entreprise"}</label>
             <textarea id="message" name="message" required minLength={10} defaultValue="Bonjour, votre mission correspond à mes compétences. Je peux livrer dans les délais indiqués." />
             <div><button className="btn sm">Envoyer ma candidature</button></div>
-          </form>
+          <FormActivity /></form>
         ))}
         {party && m.deliveries.length > 0 && (
           <div>
@@ -88,10 +92,11 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
       )}
       <div className="panel">
         <h2>Reel de la mission</h2>
-        <p className="small muted">Scène animée écrite par Gemini à la publication (personnages, décor, dialogue), lue par la voix du navigateur. Mode « Texte » pour le reel classique. Les étudiants la voient dans leur espace Reels.</p>
-        <ReelPreview
+        <p className="small muted">La mission est disponible en version visuelle et en version texte avec narration.</p>
+        <ReelPreview editable={s.role === "entreprise" && m.company_id === s.id}
           data={{
             missionId: m.id,
+            cover: coverSpec(m),
             title: m.title,
             company: m.company_profiles?.name || "Une PME",
             city: "",
@@ -125,7 +130,7 @@ export default async function MissionPage({ params, searchParams }: { params: Pr
               <label htmlFor="body">Votre message</label>
               <textarea id="body" name="body" required maxLength={2000} />
               <div><button className="btn sm">Envoyer</button></div>
-            </form>
+            <FormActivity /></form>
             <p className="small muted">Messagerie simple, sans temps réel : rechargez la page pour voir les nouveaux messages. Un e-mail prévient l&apos;autre partie.</p>
           </>
         )}

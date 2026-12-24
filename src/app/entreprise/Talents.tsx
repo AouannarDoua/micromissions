@@ -3,12 +3,12 @@ import { Empty } from "@/components/ui";
 import { fallbackTalentScene, generateTalentScene, toTalentSource, type TalentSource } from "@/lib/ai/talent";
 import type { Scene } from "@/lib/ai/scene";
 import { TalentsFeed, type TalentCardData } from "./TalentsFeed";
-
+import { FormActivity } from "@/components/Activity";
 import { createChallenge, generateMissionChallenges, inviteTalent, reviewChallenge } from "@/app/actions";
 import { MatchBreakdown } from "@/components/MatchBreakdown";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Hidden } from "@/components/ui";
-import { DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
+import { uncoveredSkills, DOMAIN_LABEL, KIND_LABEL, MAX_PER_MISSION, type Domain } from "@/lib/challenges";
 import type { ChallengeRow, Talent } from "@/lib/challenge-store";
 import { MIN_ATTEMPTS } from "@/lib/talents";
 
@@ -138,7 +138,7 @@ export function RecommendedTalents({ missionId, talents, skillName }: { missionI
                 ) : t.invited ? (
                   <span className="pill st-envoyee">Invité·e</span>
                 ) : (
-                  <form action={inviteTalent}><Hidden name="missionId" value={missionId} /><Hidden name="studentId" value={t.id} /><button className="btn teal sm">Inviter à postuler</button></form>
+                  <form action={inviteTalent}><Hidden name="missionId" value={missionId} /><Hidden name="studentId" value={t.id} /><button className="btn teal sm">Inviter à postuler</button><FormActivity /></form>
                 )}
               </div>
             </div>
@@ -151,6 +151,8 @@ export function RecommendedTalents({ missionId, talents, skillName }: { missionI
 
 /** Défis d'une mission : relecture de ceux de l'IA, génération à la demande et rédaction par l'entreprise. */
 export function MissionChallenges({ missionId, challenges, skills }: { missionId: string; challenges: ChallengeRow[]; skills: { id: string; name: string }[] }) {
+  const missing = uncoveredSkills(skills,challenges);
+  const pending = challenges.filter(c=>c.status==="a_valider").length;
   const online = challenges.filter((c) => c.status === "actif").length;
   const f = (name: string) => `${name}-${missionId}`;
   return (
@@ -158,12 +160,13 @@ export function MissionChallenges({ missionId, challenges, skills }: { missionId
       <b>Mini-défis de cette mission</b>
       <p className="small muted">
         {online ? `${online} en ligne dans le fil des étudiants.` : "Aucun défi en ligne : les étudiants ne voient pas encore cette mission dans leur fil de défis."}
-        {" "}Trois défis en ligne permettent d&apos;évaluer un candidat sur votre seule mission.
       </p>
+      {pending>0 && <p className="small">{pending} à valider. Les scores évolueront après les réponses des étudiants.</p>}
+      {missing.length>0 && <p className="small">Compétences sans défi ni brouillon · {missing.map(k=>k.name).join(", ")}</p>}
       {challenges.map((c) => <MissionChallenge key={c.id} challenge={c} />)}
       {challenges.length < MAX_PER_MISSION && (
         <>
-          <form action={generateMissionChallenges}><Hidden name="missionId" value={missionId} /><SubmitButton className="btn teal sm" pending="Rédaction en cours…">Créer des défis à partir de la mission</SubmitButton></form>
+          <form action={generateMissionChallenges}><Hidden name="missionId" value={missionId} /><SubmitButton className="btn teal sm" pending="Rédaction en cours…">Créer des défis à partir de la mission</SubmitButton><FormActivity /></form>
           <details>
             <summary>Écrire mon propre défi</summary>
             <form action={createChallenge} className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -182,7 +185,7 @@ export function MissionChallenges({ missionId, challenges, skills }: { missionId
               <div><label htmlFor={f("correct")}>Numéro de la bonne réponse</label><input id={f("correct")} name="correct" type="number" min={1} max={8} required /></div>
               <div className="sm:col-span-2"><label htmlFor={f("explanation")}>Explication montrée après la réponse</label><textarea id={f("explanation")} name="explanation" required minLength={20} maxLength={320} /></div>
               <div><SubmitButton className="btn sm" pending="Mise en ligne…">Mettre en ligne</SubmitButton></div>
-            </form>
+            <FormActivity /></form>
           </details>
         </>
       )}
@@ -211,7 +214,7 @@ function MissionChallenge({ challenge: c }: { challenge: ChallengeRow }) {
           <Hidden name="challengeId" value={c.id} />
           {pending && <button className="btn teal sm" name="decision" value="publier">La réponse est juste, mettre en ligne</button>}
           <button className="btn ghost sm" name="decision" value="retirer">Retirer ce défi</button>
-        </form>
+        <FormActivity /></form>
       </div>
     </details>
   );

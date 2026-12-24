@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { normalizeChallenge, type GeneratedChallenge } from "./ai/challenge";
-import { aggregateScores, gradeAnswer, manualChallengeSchema, performanceScore, pickMission, PRIOR_SCORE, type DomainScore } from "./challenges";
+import { uncoveredSkills, aggregateScores, gradeAnswer, manualChallengeSchema, performanceScore, pickMission, PRIOR_SCORE, type DomainScore } from "./challenges";
 import { mainDomain, talentMatch, type TalentInput } from "./talents";
+
+it("cible les compétences sans défi actif ni brouillon, y compris après retrait",()=>{
+  const skills=["python","sql","excel","figma"].map(id=>({id}));
+  const rows=[{skill_id:"python",status:"actif"},{skill_id:"sql",status:"a_valider"},{skill_id:"excel",status:"retire"}];
+  expect(uncoveredSkills(skills,rows)).toEqual([{id:"excel"},{id:"figma"}]);
+});
 
 describe("correction d'un défi", () => {
   const base = { correctIndex: 2, durationSeconds: 20 };

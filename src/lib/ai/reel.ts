@@ -11,7 +11,7 @@ export const reelSchema = z.object({
   cta: z.string().max(60).describe("appel à postuler"),
   voiceover: z.string().max(420).describe("texte lu par la voix off, 2 à 4 phrases, en français"),
 });
-export type Reel = z.infer<typeof reelSchema>;
+export type Reel = z.infer<typeof reelSchema> & { videoKey?: string };
 
 export interface ReelSource {
   title: string;
@@ -27,13 +27,13 @@ export interface ReelSource {
 
 /** Script de secours, sans IA : un Reel existe toujours. */
 export function fallbackReel(m: ReelSource): Reel {
-  const points = m.deliverables.slice(0, 3).map((d) => `Livrable : ${d}`);
+  const points = m.deliverables.slice(0, 3).map((d) => (`Livrable : ${d}`).slice(0,90));
   while (points.length < 2) points.push(`${m.duration_days} jours, niveau ${LEVEL_LABEL[m.level]}`);
   return {
-    hook: `${m.company} cherche un·e étudiant·e`,
+    hook: `${m.company} cherche un·e étudiant·e`.slice(0,80),
     points,
     cta: "Postule en 30 secondes",
-    voiceover: `${m.company} propose une mission : ${m.title}. Durée ${m.duration_days} jours, entre ${m.price_min} et ${m.price_max} dirhams. Postule dès maintenant sur MicroMissions.`,
+    voiceover: `${m.company} propose une mission : ${m.title}. Durée ${m.duration_days} jours, entre ${m.price_min} et ${m.price_max} dirhams. Postule dès maintenant sur MicroMissions.`.slice(0,420),
   };
 }
 

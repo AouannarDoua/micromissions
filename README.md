@@ -14,7 +14,7 @@ Parcours couvert par le MVP : besoin → fiche IA → mission publiée → recom
 | Présentation | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Application | Server Actions et Route Handlers Next.js, validation Zod, contrôle des rôles |
 | IA | Vercel AI SDK : **Gemini Flash** (sortie JSON imposée par un schéma Zod), **Mistral** en secours |
-| Données | Supabase : PostgreSQL + RLS, Auth (e-mail confirmé), pgvector (prévu pour la V2) |
+| Données | Supabase : PostgreSQL + RLS, Auth (e-mail confirmé), pgvector |
 | Infrastructure | Vercel (hébergement + Cron), GitHub, Resend (e-mails) |
 
 ```
@@ -26,7 +26,7 @@ src/
     entreprise/ etudiant/ admin/ missions/[id]/ profil/ login/ signup/
   lib/
     ai/                   schéma de la fiche, appel au modèle, anonymisation (loi 09-08)
-    recommendation.ts     score V1 = 50 % compétences + 20 % niveau + 15 % score + 15 % disponibilité
+    recommendation.ts     matching partagé du fil, des Reels et des candidatures
     workflow.ts           machine à états de la mission
     missions.ts           changeStatus() : seul point qui modifie un statut, avec journal d'audit
     payment.ts            interface PaymentProvider + fournisseur simulé
@@ -107,5 +107,14 @@ npm run build   # vérification TypeScript et compilation
 
 - **Paiement** : simulé (séquestre fictif). Pour passer en réel, implémentez `PaymentProvider` avec CMI ou Payzone, après validation du statut juridique des étudiants.
 - **Messagerie** : simple, sans temps réel, conformément au cahier des charges.
-- **Recommandation** : V1 par règles. La V2 utilisera des embeddings stockés dans pgvector (colonnes `embedding` déjà prévues).
+- **Recommandation** : Le classement utilise les vecteurs disponibles dans pgvector et fonctionne aussi sans vecteurs.
 - **Interface** : en français, structure prête pour l'arabe (RTL).
+
+## Matching MicroMissions
+
+Le moteur hybride classe le fil, les Reels, les candidatures et les talents présélectionnés. Les résultats des défis, la couverture des compétences et les projets validés contribuent à une note expliquée. Les préférences de l’étudiant restent privées. Un glissement à droite indique son intérêt, un glissement à gauche masque l’offre. Les deux gestes sont réversibles.
+
+La migration 0006 ajoute le journal des interactions après les migrations existantes. Le modèle LambdaMART entraîné sur simulation est disponible en comparaison locale facultative.
+
+- [Rapport XAI et comparaison des méthodes](RAPPORT_XAI_MATCHING.md)
+- [Installation et protocole reproductible](ranking/README.md)

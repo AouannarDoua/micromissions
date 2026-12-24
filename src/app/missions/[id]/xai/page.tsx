@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/components/Activity";
 import { requireRole } from '@/lib/auth';
 import { missionFeatures, FeatureError } from '@/lib/ml/features';
 import { predictRisk } from '@/lib/ml/client';

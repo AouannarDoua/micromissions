@@ -47,3 +47,8 @@ __pycache__/
 .ipynb_checkpoints/
 
 ml-service/Untitled.ipynb
+
+.rankdeps/
+.ranklibs/
+ranking/private/
+ranking/.venv/

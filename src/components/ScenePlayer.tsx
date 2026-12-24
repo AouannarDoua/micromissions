@@ -1,5 +1,7 @@
 "use client";
 
+import { MissionCover } from "./MissionCover";
+import type { coverSpec } from "@/lib/cover";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createAvatar } from "@dicebear/core";
@@ -192,7 +194,7 @@ export function useShotSequence(scene: Scene, active: boolean, voiceOn: boolean)
  * Lecture d'une scène : décor SVG, personnages DiceBear, bulle au-dessus de celui qui parle,
  * sous-titre « Nom : réplique », voix Gemini (ou du navigateur en secours) si activée. Tourne en boucle quand active.
  */
-export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: boolean; voiceOn: boolean }) {
+export function ScenePlayer({ cover, scene, active, voiceOn }: { cover?: ReturnType<typeof coverSpec>; scene: Scene; active: boolean; voiceOn: boolean }) {
   const index = useShotSequence(scene, active, voiceOn);
   const reduce = useReducedMotion();
   const shot = scene.shots[index];
@@ -215,7 +217,7 @@ export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: 
             {...(fade ?? { initial: { opacity: 0, scale: 1.04 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0 } })}
             transition={{ duration: reduce ? 0.15 : 0.45 }}
           >
-            <BackdropArt kind={shot.backdrop} />
+            {index === 0 && cover ? <MissionCover spec={cover} /> : <BackdropArt kind={shot.backdrop} />}
             <div className={`scene-cast n${shot.characters.length}`}>
               {shot.characters.map((c, ci) => {
                 const talking = ci === shot.speaker;
@@ -227,16 +229,6 @@ export function ScenePlayer({ scene, active, voiceOn }: { scene: Scene; active: 
                     animate={reduce ? { opacity: 1 } : talking ? { y: [0, -6, 0], opacity: 1 } : { y: 0, opacity: 1 }}
                     transition={reduce ? { duration: 0 } : talking ? { y: { repeat: Infinity, duration: 1.2, ease: "easeInOut" }, opacity: { duration: 0.3 } } : { duration: 0.4, delay: 0.1 * ci }}
                   >
-                    {talking && (
-                      <motion.div
-                        className={`scene-bubble ${ci === 0 ? "left" : "right"}`}
-                        initial={reduce ? false : { scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 320, damping: 22, delay: reduce ? 0 : 0.2 }}
-                      >
-                        {shot.line}
-                      </motion.div>
-                    )}
                     {/* eslint-disable-next-line @next/next/no-img-element -- data URI SVG généré localement */}
                     <img src={avatar(c.seed, talking ? shot.expression : "calme")} alt="" width={150} height={150} />
                     <figcaption>{c.name}</figcaption>

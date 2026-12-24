@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import type { coverSpec } from "@/lib/cover";
 import type { Reel } from "@/lib/ai/reel";
 import type { Scene } from "@/lib/ai/scene";
+import { ReelEditor } from "./ReelEditor";
 import { ScenePlayer } from "@/components/ScenePlayer";
 import { SceneComic } from "@/components/SceneComic";
 import { LEVEL_LABEL, mad, type Level } from "@/lib/types";
 
 export interface ReelCardData {
   missionId: string;
+  cover: ReturnType<typeof coverSpec>;
   title: string;
   company: string;
   city: string;
@@ -19,6 +22,8 @@ export interface ReelCardData {
   skills: string[];
   reel: Reel;
   scene: Scene;
+  applied?: boolean;
+  unavailable?: boolean;
   score?: number;
   why?: string;
 }
@@ -44,6 +49,8 @@ export function ReelPlayer({
   mode?: ReelMode;
   children?: React.ReactNode;
 }) {
+  const [failedVideo, setFailedVideo] = useState("");
+  const videoKey = data.reel.videoKey;
   return (
     <div className={`reel ${mode === "scene" ? "reel-scene" : "reel-bd"}`} aria-label={`Reel : ${data.title}`}>
       <div className="reel-bg" aria-hidden="true">
@@ -56,7 +63,11 @@ export function ReelPlayer({
       </div>
       <div className="reel-stage">
         {mode === "scene" ? (
-          <ScenePlayer scene={data.scene} active={active} voiceOn={voiceOn} />
+          videoKey && failedVideo !== videoKey ? (
+            <video key={videoKey} className="w-full max-h-[52svh] rounded-xl bg-black" controls
+              src={"/api/reels/"+data.missionId+"?v="+videoKey} playsInline loop autoPlay={active}
+              muted={!voiceOn} onError={()=>setFailedVideo(videoKey)} />
+          ) : <ScenePlayer cover={data.cover} scene={data.scene} active={active} voiceOn={voiceOn} />
         ) : (
           <SceneComic scene={data.scene} active={active} voiceOn={voiceOn} />
         )}
@@ -67,7 +78,7 @@ export function ReelPlayer({
           {data.duration_days} jours · {LEVEL_LABEL[data.level]} · {mad(data.price_min)} – {mad(data.price_max)}
         </p>
         {data.why && <p className="reel-why">{data.why}</p>}
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-start gap-1">
           {data.skills.slice(0, 4).map((s) => <span key={s} className="reel-skill">{s}</span>)}
         </div>
         {children}
@@ -87,18 +98,20 @@ export function ModeToggle({ mode, onChange }: { mode: ReelMode; onChange: (m: R
 }
 
 /** Aperçu isolé (page mission) avec bouton de voix et choix du format. */
-export function ReelPreview({ data }: { data: ReelCardData }) {
+export function ReelPreview({ data, editable }: { data: ReelCardData; editable?: boolean }) {
+  const [preview, setPreview] = useState<ReelCardData>();
   const [voiceOn, setVoiceOn] = useState(false);
   const [mode, setMode] = useState<ReelMode>("scene");
   return (
     <div className="grid justify-items-center gap-2">
-      <ReelPlayer data={data} active voiceOn={voiceOn} mode={mode} />
+      <ReelPlayer data={preview ?? data} active voiceOn={voiceOn} mode={mode} />
       <div className="flex flex-wrap gap-2 justify-center">
         <ModeToggle mode={mode} onChange={setMode} />
         <button type="button" className="btn ghost sm" onClick={() => setVoiceOn((v) => !v)} aria-pressed={voiceOn}>
           {voiceOn ? "Couper la voix" : "Écouter la voix"}
         </button>
       </div>
+      {editable && <ReelEditor data={data} preview={setPreview} />}
     </div>
   );
 }

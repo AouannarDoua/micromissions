@@ -1,7 +1,11 @@
+import { relevance } from "./hybrid";
+import { matchContext } from "./match-context";
+import { cosine, parseVector } from "./recommendation";
 import type { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   aggregateScores,
+  uncoveredSkills,
   domainOfCategory,
   MAX_PER_MISSION,
   pickMission,
@@ -183,19 +187,29 @@ export async function buildOutcome(c: ChallengeRow, a: AttemptRow, studentId: st
  */
 export async function createMissionChallenges(missionId: string): Promise<number> {
   const db = createServiceClient();
-  const [{ data: m }, { data: existing }, skillInfo] = await Promise.all([
+  const [{ data: m }, { data: existing, error: lookupError }, skillInfo] = await Promise.all([
     db.from("missions").select("title, summary, description, deliverables, level, mission_skills(skill_id, importance)").eq("id", missionId).single(),
-    db.from("challenges").select("prompt, status").eq("mission_id", missionId),
+    db.from("challenges").select("prompt, status, skill_id").eq("mission_id", missionId),
     loadSkillDomains(db),
   ]);
   if (!m) throw new Error("Mission introuvable.");
-  const count = Math.min(CHALLENGES_PER_MISSION, MAX_PER_MISSION - (existing ?? []).filter((c) => c.status !== "retire").length);
+  if (lookupError) throw new Error("Impossible de vérifier les défis existants.");
+  const count = MAX_PER_MISSION - (existing ?? []).filter(c=>c.status!=="retire").length;
   if (count <= 0) return 0;
   const skills = [...(m.mission_skills as MissionSkill[])]
     .sort((a, b) => b.importance - a.importance)
     .flatMap((s) => (skillInfo.has(s.skill_id) ? [{ id: s.skill_id, name: skillInfo.get(s.skill_id)!.name }] : []));
   if (!skills.length) return 0;
-  const drafts = await generateChallenges({ ...m, skills }, count, (existing ?? []).map((c) => c.prompt));
+  const missing = uncoveredSkills(skills,existing ?? []);
+  const targets = missing.length ? missing.slice(0,count) : skills;
+  const size = missing.length ? targets.length : Math.min(count,CHALLENGES_PER_MISSION);
+  const generated = await generateChallenges({ ...m, skills:targets }, size, (existing ?? []).map(c=>c.prompt));
+  const seen = new Set<string>();
+  const drafts = generated.filter(d=>{
+    if (missing.length && seen.has(d.skill_id)) return false;
+    seen.add(d.skill_id);
+    return true;
+  });
   if (!drafts.length) return 0;
   const { error } = await db.from("challenges").insert(
     drafts.map((d) => ({
@@ -255,7 +269,7 @@ const POOL = 100;
 export const MAX_TALENTS = 5;
 
 /** Classe les étudiants pour une mission : présélection par score de domaine, puis score détaillé. */
-export async function findTalents(mission: { id: string; duration_days: number; mission_skills?: MissionSkill[] }): Promise<Talent[]> {
+export async function findTalents(mission: { level: Level; embedding?: unknown; id: string; duration_days: number; mission_skills?: MissionSkill[] }): Promise<Talent[]> {
   const db = createServiceClient();
   const skillInfo = await loadSkillDomains(db);
   const need = {
@@ -267,7 +281,7 @@ export async function findTalents(mission: { id: string; duration_days: number; 
 
   const { data: pool, error } = await db
     .from("student_scores")
-    .select("student_id, student_profiles!inner(score, availability_days, filiere, recommandable, profiles(full_name, city))")
+    .select("student_id, student_profiles!inner(embedding, score, availability_days, filiere, recommandable, profiles(full_name, city))")
     .eq("scope", "domaine")
     .eq("key", domain)
     .eq("student_profiles.recommandable", true)
@@ -279,16 +293,18 @@ export async function findTalents(mission: { id: string; duration_days: number; 
   }
   const students = (pool ?? []) as unknown as {
     student_id: string;
-    student_profiles: { score: number; availability_days: number; filiere: string; profiles: { full_name: string; city: string } | null };
+    student_profiles: { embedding: unknown; score: number; availability_days: number; filiere: string; profiles: { full_name: string; city: string } | null };
   }[];
   if (!students.length) return [];
 
   const ids = students.map((s) => s.student_id);
+  const context=await matchContext(db,ids);
+  const mv=parseVector(mission.embedding);
   const skillIds = need.mission_skills.map((s) => s.skill_id);
   const domains = [...new Set(need.mission_skills.map((s) => s.domain))];
   const [{ data: scores }, { data: declared }, { data: apps }, { data: invites }] = await Promise.all([
     db.from("student_scores").select("student_id, scope, key, score, attempts, correct, avg_ms").in("student_id", ids).in("key", [...skillIds, ...domains]).limit(5000),
-    db.from("student_skills").select("student_id, skill_id").in("student_id", ids).in("skill_id", skillIds),
+    db.from("student_skills").select("student_id, skill_id, level").in("student_id", ids).in("skill_id", skillIds),
     db.from("applications").select("student_id").eq("mission_id", mission.id),
     db.from("mission_invitations").select("student_id").eq("mission_id", mission.id),
   ]);
@@ -301,12 +317,16 @@ export async function findTalents(mission: { id: string; duration_days: number; 
       const byKey = (scope: string) => Object.fromEntries(own.filter((x) => x.scope === scope).map((x) => [x.key, x]));
       const sp = s.student_profiles;
       const byDomain = byKey("domaine");
+      const sv=parseVector(sp.embedding);
+      const skills=Object.fromEntries((declared??[]).filter(k=>k.student_id===s.student_id).map(k=>[k.skill_id,k.level]));
+      const hybrid=relevance({...context(s.student_id),skills,score:sp.score,availability_days:sp.availability_days},
+        {...need,level:mission.level},{cosine:sv&&mv?cosine(sv,mv):null});
       return {
         id: s.student_id,
         name: sp.profiles?.full_name || "Étudiant",
         city: sp.profiles?.city ?? "",
         filiere: sp.filiere,
-        match: talentMatch(
+        match: { ...talentMatch(
           {
             domains: byDomain,
             skills: byKey("competence"),
@@ -315,7 +335,7 @@ export async function findTalents(mission: { id: string; duration_days: number; 
             availability_days: sp.availability_days,
           },
           need,
-        ),
+        ), score:hybrid.score, parts:hybrid.parts },
         stats: byDomain[domain],
         applied: applied.has(s.student_id),
         invited: invited.has(s.student_id),

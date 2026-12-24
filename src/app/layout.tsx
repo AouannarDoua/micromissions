@@ -1,5 +1,6 @@
+import { FormActivity, ActivityProvider } from "@/components/Activity";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Activity";
 import "./globals.css";
 import { getSession, homeFor } from "@/lib/auth";
 import { signOut } from "@/app/actions";
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body>
+        <ActivityProvider>
         <header className="sticky top-0 z-10 border-b" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
           <div className="wrap flex flex-wrap items-center gap-4 py-4">
             <Link href={session ? homeFor(session.role) : "/"} className="mr-auto flex items-baseline gap-3">
@@ -41,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {session.role !== "admin" && <Link className="btn ghost sm" href="/profil">Profil</Link>}
                 <form action={signOut}>
                   <button className="btn ghost sm" type="submit">Déconnexion</button>
-                </form>
+                <FormActivity /></form>
               </nav>
             ) : (
               <nav className="flex gap-2">
@@ -53,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </header>
         {session && <LiveRefresh />}
         <main className="wrap grid gap-6 py-6 pb-16">{children}</main>
+        </ActivityProvider>
       </body>
     </html>
   );
